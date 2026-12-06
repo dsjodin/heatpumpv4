@@ -111,7 +111,7 @@ function renderDebugTable(rows) {
             <tr class="${rowClass}">
                 <td><code>${escapeHtml(r.register_id)}</code></td>
                 <td title="${escapeHtml(r.description)}">
-                    ${r.name ? `<code>${escapeHtml(r.name)}</code>` : ''}${badge}
+                    ${r.label ? `<strong>${escapeHtml(r.label)}</strong> ` : ''}${r.name ? `<code>${escapeHtml(r.name)}</code>` : ''}${badge}
                     ${r.description ? `<div class="text-muted" style="font-size: 0.75rem">${escapeHtml(r.description)}</div>` : ''}
                 </td>
                 <td class="text-end font-monospace">${fmt(r.raw)}</td>
@@ -135,7 +135,7 @@ function filterDebugTable() {
 
     const rows = debugData.registers.filter(r =>
         (!onlyDeviating || isDeviating(r)) &&
-        [r.register_id, r.name, r.description].some(v => (v || '').toLowerCase().includes(term))
+        [r.register_id, r.label, r.name, r.description].some(v => (v || '').toLowerCase().includes(term))
     );
     renderDebugTable(rows);
 
