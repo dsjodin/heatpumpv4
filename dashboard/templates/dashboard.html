@@ -56,6 +56,9 @@
                 <span class="badge connection-badge" id="connection-status">Ansluter...</span>
                 <span class="text-white small" id="last-update" title="Tid för senaste mätvärdet">--</span>
                 <span class="text-white-50 small" id="version-info" title="Dashboard version">--</span>
+                <button class="btn btn-sm btn-outline-light" id="btn-debug" title="Debug: alla variabler">
+                    <i class="fas fa-bug"></i>
+                </button>
                 <button class="btn btn-sm btn-outline-light" id="btn-refresh">
                     <i class="fas fa-sync-alt"></i>
                 </button>
@@ -773,16 +776,29 @@
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title"><i class="fas fa-bug me-2"></i>Debug: Alla Metrics</h5>
+                    <h5 class="modal-title"><i class="fas fa-bug me-2"></i>Debug: Alla variabler</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <input type="text" id="debug-search" class="form-control form-control-sm" placeholder="Sök...">
+                    <div class="small text-muted mb-2">
+                        <span id="debug-brand">--</span> &middot;
+                        <span id="debug-metric-count">--</span> &middot;
+                        Hämtat <span id="debug-timestamp">--</span>
+                    </div>
+                    <div id="debug-alerts"></div>
+                    <div class="d-flex gap-2 mb-3">
+                        <input type="text" id="debug-search" class="form-control form-control-sm" placeholder="Sök register, namn eller beskrivning...">
+                        <div class="form-check form-switch text-nowrap align-self-center">
+                            <input class="form-check-input" type="checkbox" id="debug-only-missing">
+                            <label class="form-check-label small" for="debug-only-missing">Bara avvikande</label>
+                        </div>
                     </div>
                     <div id="debug-content"></div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-copy-debug">
+                        <i class="fas fa-copy"></i> Kopiera JSON
+                    </button>
                     <button type="button" class="btn btn-sm btn-secondary" id="btn-refresh-debug">
                         <i class="fas fa-sync"></i> Uppdatera
                     </button>

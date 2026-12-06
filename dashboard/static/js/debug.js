@@ -1,187 +1,176 @@
 /**
  * Debug Tools for Heat Pump Dashboard
- * Displays all InfluxDB metrics in a table for troubleshooting
+ * Shows every register for the active provider/controller: raw value from H66,
+ * converted value and latest value stored in InfluxDB.
  */
 
 let debugData = null;
 
-// ==================== Debug Modal Management ====================
-
 function openDebugModal() {
-    const modal = new bootstrap.Modal(document.getElementById('debugModal'));
-    modal.show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('debugModal')).show();
     loadDebugData();
 }
 
+function escapeHtml(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 async function loadDebugData() {
+    document.getElementById('debug-content').innerHTML = `
+        <div class="text-center text-muted p-4">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p class="mt-2">Hämtar värden från H66 och InfluxDB...</p>
+        </div>`;
+    document.getElementById('debug-alerts').innerHTML = '';
+
     try {
-        console.log('🔧 Loading debug metrics...');
-
-        // Show loading state
-        document.getElementById('debug-content').innerHTML = `
-            <div class="text-center text-muted p-4">
-                <i class="fas fa-spinner fa-spin fa-2x"></i>
-                <p class="mt-2">Laddar metrics från InfluxDB...</p>
-            </div>
-        `;
-
         const response = await fetch('/api/debug/all-metrics');
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         debugData = await response.json();
-        console.log('✅ Debug data loaded:', debugData);
-
-        // Update header info
-        document.getElementById('debug-metric-count').textContent = `${debugData.total_metrics} metrics`;
-        document.getElementById('debug-brand').textContent = debugData.brand || 'Unknown';
-
-        const timestamp = new Date(debugData.timestamp);
-        document.getElementById('debug-timestamp').textContent = timestamp.toLocaleString('sv-SE');
-
-        // Render table
-        renderDebugTable(debugData.metrics);
-
     } catch (error) {
-        console.error('❌ Failed to load debug data:', error);
         document.getElementById('debug-content').innerHTML = `
             <div class="alert alert-danger">
                 <i class="fas fa-exclamation-triangle me-2"></i>
-                <strong>Fel:</strong> Kunde inte ladda metrics. ${error.message}
-            </div>
-        `;
-    }
-}
-
-function renderDebugTable(metrics) {
-    if (!metrics || metrics.length === 0) {
-        document.getElementById('debug-content').innerHTML = `
-            <div class="alert alert-warning">
-                <i class="fas fa-info-circle me-2"></i>
-                Inga metrics hittades i InfluxDB.
-            </div>
-        `;
+                <strong>Fel:</strong> Kunde inte hämta debugdata. ${escapeHtml(error.message)}
+            </div>`;
         return;
     }
 
-    // Build table HTML
+    const d = debugData;
+    document.getElementById('debug-brand').textContent =
+        `${d.display_name} (${d.brand}${d.controller ? ' / ' + d.controller : ''})`;
+    document.getElementById('debug-timestamp').textContent = new Date(d.timestamp).toLocaleString('sv-SE');
+
+    const alerts = [];
+    if (d.h66_error) {
+        alerts.push(`<div class="alert alert-warning py-2 small mb-2"><i class="fas fa-plug me-1"></i>
+            H66 (${escapeHtml(d.h66_ip || '-')}) svarade inte: ${escapeHtml(d.h66_error)}. Rå-kolumnen är tom.</div>`);
+    }
+    if (d.db_error) {
+        alerts.push(`<div class="alert alert-warning py-2 small mb-2"><i class="fas fa-database me-1"></i>
+            InfluxDB: ${escapeHtml(d.db_error)}</div>`);
+    }
+    document.getElementById('debug-alerts').innerHTML = alerts.join('');
+
+    filterDebugTable();
+}
+
+// A row deviates if it is defined but H66 does not report it, or H66 reports it but it is not defined
+function isDeviating(r) {
+    return (r.defined && r.raw === null && debugData && !debugData.h66_error) || (!r.defined && r.raw !== null);
+}
+
+function fmt(v) {
+    if (v === null || v === undefined) return '<span class="text-muted">-</span>';
+    if (typeof v === 'number' && !Number.isInteger(v)) return v.toFixed(1);
+    return escapeHtml(v);
+}
+
+function renderDebugTable(rows) {
+    if (!rows.length) {
+        document.getElementById('debug-content').innerHTML =
+            '<div class="alert alert-info small">Inga register matchar.</div>';
+        return;
+    }
+
     let html = `
         <div class="table-responsive">
-            <table class="table table-sm table-striped table-hover" id="debug-metrics-table">
+            <table class="table table-sm table-hover align-middle small">
                 <thead class="table-dark sticky-top">
                     <tr>
-                        <th style="width: 5%">#</th>
-                        <th style="width: 35%">Metric Name</th>
-                        <th style="width: 20%">Värde</th>
-                        <th style="width: 15%">Typ</th>
-                        <th style="width: 25%">Senast uppdaterad</th>
+                        <th>Register</th>
+                        <th>Namn</th>
+                        <th class="text-end">Rå (H66)</th>
+                        <th class="text-end">Värde</th>
+                        <th>Enhet</th>
+                        <th>Typ</th>
+                        <th class="text-end">Lagrat</th>
+                        <th>Lagrat tid</th>
                     </tr>
                 </thead>
-                <tbody>
-    `;
+                <tbody>`;
 
-    metrics.forEach((metric, index) => {
-        // Format timestamp
-        const timestamp = new Date(metric.timestamp);
-        const timeStr = timestamp.toLocaleString('sv-SE', {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-        });
-
-        // Highlight certain metric names
-        let nameClass = '';
-        if (metric.name.includes('temp')) {
-            nameClass = 'text-primary';
-        } else if (metric.name.includes('status') || metric.name.includes('running')) {
-            nameClass = 'text-success';
-        } else if (metric.name.includes('alarm') || metric.name.includes('error')) {
-            nameClass = 'text-danger';
-        } else if (metric.name.includes('power') || metric.name.includes('consumption')) {
-            nameClass = 'text-warning';
+    rows.forEach(r => {
+        let rowClass = '';
+        let badge = '';
+        if (!r.defined && r.raw !== null) {
+            rowClass = 'table-warning';
+            badge = ' <span class="badge bg-warning text-dark">ej definierad</span>';
+        } else if (r.defined && r.raw === null && !debugData.h66_error) {
+            rowClass = 'text-muted';
+            badge = ' <span class="badge bg-secondary">saknas i H66</span>';
+        } else if (!r.defined) {
+            rowClass = 'text-muted';
+            badge = ' <span class="badge bg-secondary">endast i DB</span>';
         }
-
-        // Format value with color coding
-        let valueClass = '';
-        let valueDisplay = metric.formatted_value;
-
-        if (metric.type === 'bool') {
-            valueClass = metric.value ? 'text-success fw-bold' : 'text-muted';
-            valueDisplay = metric.value ? 'TRUE' : 'FALSE';
-        } else if (metric.type === 'int' || metric.type === 'float') {
-            if (metric.value === 0) {
-                valueClass = 'text-muted';
-            } else if (metric.value > 0) {
-                valueClass = 'text-success';
-            } else {
-                valueClass = 'text-danger';
-            }
-        }
+        const time = r.stored_time
+            ? new Date(r.stored_time).toLocaleString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            : '';
 
         html += `
-            <tr>
-                <td class="text-muted">${index + 1}</td>
-                <td>
-                    <code class="${nameClass}">${metric.name}</code>
+            <tr class="${rowClass}">
+                <td><code>${escapeHtml(r.register_id)}</code></td>
+                <td title="${escapeHtml(r.description)}">
+                    ${r.name ? `<code>${escapeHtml(r.name)}</code>` : ''}${badge}
+                    ${r.description ? `<div class="text-muted" style="font-size: 0.75rem">${escapeHtml(r.description)}</div>` : ''}
                 </td>
-                <td class="${valueClass}">${valueDisplay}</td>
-                <td>
-                    <span class="badge bg-secondary">${metric.type}</span>
-                </td>
-                <td class="text-muted small">${timeStr}</td>
-            </tr>
-        `;
+                <td class="text-end font-monospace">${fmt(r.raw)}</td>
+                <td class="text-end font-monospace fw-bold">${fmt(r.value)}</td>
+                <td>${escapeHtml(r.unit)}</td>
+                <td>${r.type ? `<span class="badge bg-light text-dark border">${escapeHtml(r.type)}</span>` : ''}</td>
+                <td class="text-end font-monospace">${fmt(r.stored_value)}</td>
+                <td class="text-muted text-nowrap">${time}</td>
+            </tr>`;
     });
 
-    html += `
-                </tbody>
-            </table>
-        </div>
-    `;
-
+    html += '</tbody></table></div>';
     document.getElementById('debug-content').innerHTML = html;
 }
 
 function filterDebugTable() {
-    const searchTerm = document.getElementById('debug-search').value.toLowerCase();
+    if (!debugData || !debugData.registers) return;
 
-    if (!debugData || !debugData.metrics) return;
+    const term = document.getElementById('debug-search').value.toLowerCase();
+    const onlyDeviating = document.getElementById('debug-only-missing').checked;
 
-    const filteredMetrics = debugData.metrics.filter(metric =>
-        metric.name.toLowerCase().includes(searchTerm)
+    const rows = debugData.registers.filter(r =>
+        (!onlyDeviating || isDeviating(r)) &&
+        [r.register_id, r.name, r.description].some(v => (v || '').toLowerCase().includes(term))
     );
+    renderDebugTable(rows);
 
-    renderDebugTable(filteredMetrics);
-
-    // Update count
+    const d = debugData;
     document.getElementById('debug-metric-count').textContent =
-        `${filteredMetrics.length} / ${debugData.total_metrics} metrics`;
+        `visar ${rows.length} av ${d.registers.length} · ${d.total_defined} definierade · ` +
+        `${d.total_h66} från H66 · ${d.total_unknown} ej definierade`;
 }
 
 function copyDebugJSON() {
-    if (!debugData) {
-        alert('Ingen data att kopiera');
-        return;
-    }
+    if (!debugData) return;
 
-    const jsonString = JSON.stringify(debugData, null, 2);
-
-    // Copy to clipboard
-    navigator.clipboard.writeText(jsonString).then(() => {
-        // Show success feedback
-        const btn = document.getElementById('btn-copy-debug');
-        const originalHTML = btn.innerHTML;
+    const btn = document.getElementById('btn-copy-debug');
+    const original = btn.innerHTML;
+    const text = JSON.stringify(debugData, null, 2);
+    // navigator.clipboard only exists on https/localhost, the dashboard usually runs on plain http
+    const copy = navigator.clipboard
+        ? navigator.clipboard.writeText(text)
+        : new Promise((resolve, reject) => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            ok ? resolve() : reject(new Error('execCommand copy failed'));
+        });
+    copy.then(() => {
         btn.innerHTML = '<i class="fas fa-check"></i> Kopierat!';
-        btn.classList.remove('btn-primary');
-        btn.classList.add('btn-success');
-
+        btn.classList.replace('btn-primary', 'btn-success');
         setTimeout(() => {
-            btn.innerHTML = originalHTML;
-            btn.classList.remove('btn-success');
-            btn.classList.add('btn-primary');
+            btn.innerHTML = original;
+            btn.classList.replace('btn-success', 'btn-primary');
         }, 2000);
     }).catch(err => {
         console.error('Failed to copy:', err);
@@ -189,32 +178,10 @@ function copyDebugJSON() {
     });
 }
 
-// ==================== Event Listeners ====================
-
 document.addEventListener('DOMContentLoaded', () => {
-    // Debug button - open modal
-    const debugButton = document.getElementById('btn-debug');
-    if (debugButton) {
-        debugButton.addEventListener('click', openDebugModal);
-    }
-
-    // Refresh button in modal
-    const refreshButton = document.getElementById('btn-refresh-debug');
-    if (refreshButton) {
-        refreshButton.addEventListener('click', loadDebugData);
-    }
-
-    // Copy JSON button
-    const copyButton = document.getElementById('btn-copy-debug');
-    if (copyButton) {
-        copyButton.addEventListener('click', copyDebugJSON);
-    }
-
-    // Search filter
-    const searchInput = document.getElementById('debug-search');
-    if (searchInput) {
-        searchInput.addEventListener('input', filterDebugTable);
-    }
+    document.getElementById('btn-debug')?.addEventListener('click', openDebugModal);
+    document.getElementById('btn-refresh-debug')?.addEventListener('click', loadDebugData);
+    document.getElementById('btn-copy-debug')?.addEventListener('click', copyDebugJSON);
+    document.getElementById('debug-search')?.addEventListener('input', filterDebugTable);
+    document.getElementById('debug-only-missing')?.addEventListener('change', filterDebugTable);
 });
-
-console.log('🔧 Debug tools loaded');

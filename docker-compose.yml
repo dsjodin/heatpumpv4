@@ -64,6 +64,8 @@ services:
       # Daily statistics and spot prices, kept without retention (created automatically)
       - INFLUXDB_LONGTERM_BUCKET=${INFLUXDB_LONGTERM_BUCKET:-heatpump_longterm}
       - HEATPUMP_BRAND=${HEATPUMP_BRAND:-thermia}
+      # Debug view reads raw values directly from the gateway
+      - H66_IP=${H66_IP:-192.168.1.100}
       - SECRET_KEY=${SECRET_KEY:-heatpump-dashboard-secret-key-change-in-production}
       - PYTHONUNBUFFERED=1
     volumes:
