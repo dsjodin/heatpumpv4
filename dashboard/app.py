@@ -508,7 +508,7 @@ def get_registers(brand):
     p = _schema_provider(brand)
     if p is None:
         return jsonify({'error': f'Okänt märke: {brand}'}), 404
-    regs = [{'name': r['name'], 'description': r.get('description', ''),
+    regs = [{'name': r['name'], 'label': r.get('label', ''), 'description': r.get('description', ''),
              'unit': r.get('unit', ''), 'type': r.get('type', '')} for r in p.registers.values()]
     return jsonify(sorted(regs, key=lambda r: r['name']))
 
@@ -645,6 +645,7 @@ def get_all_metrics_debug():
         rows.append({
             'register_id': reg_id,
             'name': info['name'] if info else db.get('name'),
+            'label': info.get('label', '') if info else '',
             'description': info.get('description', '') if info else '',
             'unit': info.get('unit', '') if info else '',
             'type': info.get('type', '') if info else '',

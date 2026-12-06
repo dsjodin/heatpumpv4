@@ -9,54 +9,63 @@ IVT_REGISTERS = {
     # Temperatures
     "0002": {
         "name": "radiator_forward",
+        "label": "T1 Framledning",
         "unit": "°C",
         "type": "temperature",
         "description": "Water feed out to radiators"
     },
     "0003": {
         "name": "heat_carrier_return",
+        "label": "T9 Värmebärare in",
         "unit": "°C",
         "type": "temperature",
         "description": "HP internal heat carrier return"
     },
     "0004": {
         "name": "heat_carrier_forward",
+        "label": "T8 Värmebärare ut",
         "unit": "°C",
         "type": "temperature",
         "description": "HP internal heat supply forward"
     },
     "0005": {
         "name": "brine_in_evaporator",
+        "label": "T10 Köldbärare in",
         "unit": "°C",
         "type": "temperature",
         "description": "Supply in from ground source for LW pumps, Evaporator for AW & EW pumps"
     },
     "0006": {
         "name": "brine_out_condenser",
+        "label": "T11 Köldbärare ut",
         "unit": "°C",
         "type": "temperature",
         "description": "Supply out to ground source for LW pumps, Condenser for AW & EW pumps"
     },
     "0007": {
         "name": "outdoor_temp",
+        "label": "T2 Ute",
         "unit": "°C",
         "type": "temperature",
         "description": "Outdoor sensor"
     },
     "0008": {
         "name": "indoor_temp",
+        "label": "T5 Rum",
         "unit": "°C",
         "type": "temperature",
         "description": "Indoor sensor [if installed]"
     },
     "0009": {
         "name": "hot_water_top",
+        "label": "T3 Varmvatten",
         "unit": "°C",
         "type": "temperature",
         "description": "Warm water tank temp"
     },
     "000B": {
         "name": "hot_gas_compressor",
+        "label": "T6 Hetgas",
         "unit": "°C",
         "type": "temperature",
         "description": "Hot gas from compressor before expansion valve"
@@ -75,12 +84,14 @@ IVT_REGISTERS = {
     },
     "0020": {
         "name": "radiator_forward_2",
+        "label": "E12.T1 Framledning krets 2",
         "unit": "°C",
         "type": "temperature",
         "description": "Feed to radiators for heat circuit 2 [if installed]"
     },
     "0021": {
         "name": "indoor_temp_2",
+        "label": "E12.T5 Rum krets 2",
         "unit": "°C",
         "type": "temperature",
         "description": "Indoor sensor for circuit 2 [if installed]"
@@ -179,30 +190,35 @@ IVT_REGISTERS = {
     # Setpoints
     "0111": {
         "name": "warm_water_setpoint",
+        "label": "T3 Varmvatten börvärde",
         "unit": "°C",
         "type": "temperature",
         "description": "Target temp for warm tap water"
     },
     "0107": {
         "name": "heating_setpoint",
+        "label": "T1 Framledning börvärde",
         "unit": "°C",
         "type": "temperature",
         "description": "Target temp for heating circuit 1"
     },
     "0120": {
         "name": "heating_setpoint_2",
+        "label": "E12.T1 Framledning börvärde krets 2",
         "unit": "°C",
         "type": "temperature",
         "description": "Target temp for heating circuit 2"
     },
     "0203": {
         "name": "room_temp_setpoint",
+        "label": "T5 Rum börvärde",
         "unit": "°C",
         "type": "temperature",
         "description": "Set room temp if indoor sensor is installed (M1.1.11.3)"
     },
     "0220": {
         "name": "room_temp_setpoint_2",
+        "label": "E12.T5 Rum börvärde krets 2",
         "unit": "°C",
         "type": "temperature",
         "description": "Set room temp for circuit 2 if indoor sensor panel is installed"

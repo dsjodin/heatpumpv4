@@ -208,7 +208,7 @@
         if (q.startsWith('{')) return closePicker();
         // Registers that report a live value first, then alphabetical
         const hits = registers
-            .filter(r => !q || r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q))
+            .filter(r => !q || [r.name, r.label, r.description].some(v => (v || '').toLowerCase().includes(q)))
             .sort((a, b) => (b.name in latest) - (a.name in latest) || a.name.localeCompare(b.name));
         picker.innerHTML = '';
         pickerRows = hits.map(r => {
@@ -218,7 +218,7 @@
             name.textContent = r.name;
             const desc = document.createElement('span');
             desc.className = 'sed-pick-desc';
-            desc.textContent = r.description;
+            desc.textContent = r.label ? `${r.label} · ${r.description}` : r.description;
             const val = document.createElement('span');
             val.className = 'sed-pick-val';
             val.textContent = formatLive(r);
@@ -321,7 +321,8 @@
 
     function describeRegister(name) {
         const r = registers.find(x => x.name === name);
-        return r ? r.description : (name ? 'okänt register för detta märke' : '');
+        if (!r) return name ? 'okänt register för detta märke' : '';
+        return r.label ? `${r.label} · ${r.description}` : r.description;
     }
 
     function condBuilder(obj, key, type) {

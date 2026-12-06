@@ -9,66 +9,77 @@ IVT_REGISTERS = {
     # Temperatures
     "0001": {
         "name": "radiator_return",
+        "label": "GT1 Radiatorretur",
         "unit": "°C",
         "type": "temperature",
         "description": "Return water feed from radiators [if installed]"
     },
     "0002": {
         "name": "radiator_forward",
+        "label": "GT4 Framledning",
         "unit": "°C",
         "type": "temperature",
         "description": "Water feed out to radiators"
     },
     "0003": {
         "name": "heat_carrier_return",
+        "label": "GT9 Värmebärare in",
         "unit": "°C",
         "type": "temperature",
         "description": "HP internal heat carrier return"
     },
     "0004": {
         "name": "heat_carrier_forward",
+        "label": "GT8 Värmebärare ut",
         "unit": "°C",
         "type": "temperature",
         "description": "HP internal heat supply forward"
     },
     "0005": {
         "name": "brine_in_evaporator",
+        "label": "GT10 Köldbärare in",
         "unit": "°C",
         "type": "temperature",
         "description": "Supply in from ground source for LW pumps, Evaporator for AW pumps"
     },
     "0006": {
         "name": "brine_out_condenser",
+        "label": "GT11 Köldbärare ut",
         "unit": "°C",
         "type": "temperature",
         "description": "Supply out to ground source for LW pumps, Condenser for AW pumps"
     },
     "0007": {
         "name": "outdoor_temp",
+        "label": "GT2 Ute",
         "unit": "°C",
         "type": "temperature",
         "description": "Outdoor sensor"
     },
     "0008": {
         "name": "indoor_temp",
+        "label": "GT5 Rum",
         "unit": "°C",
         "type": "temperature",
         "description": "Temp of indoor sensor [if installed]"
     },
     "0009": {
         "name": "hot_water_top",
+        "label": "GT3 Varmvatten",
         "unit": "°C",
         "type": "temperature",
         "description": "Warm water tank temp GT3 (For internal Tank)"
     },
     "000A": {
         "name": "warm_water_2_mid",
+        "label": "GT3X Varmvatten extern",
         "unit": "°C",
         "type": "temperature",
         "description": "Warm water tank temp GT3X (For external tank if installed)"
     },
     "000B": {
         "name": "hot_gas_compressor",
+        "label": "GT6 Hetgas",
         "unit": "°C",
         "type": "temperature",
         "description": "Hot gas from compressor before expansion valve"
