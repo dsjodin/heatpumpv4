@@ -304,7 +304,7 @@ def save_settings():
         return val
 
     if 'brand' in data:
-        if data['brand'] not in ('thermia', 'ivt', 'nibe'):
+        if data['brand'] not in get_supported_brands():
             errors.append(f"Märke: okänt värde {data['brand']!r}")
         else:
             if data['brand'] != config.get('brand'):

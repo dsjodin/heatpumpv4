@@ -28,6 +28,11 @@ providers/
 │   ├── registers.py          # IVT register definitions (Rego 600/637)
 │   ├── alarms.py             # IVT alarm codes
 │   └── schema.yaml           # IVT live system schema
+├── ivt_rego1000/
+│   ├── provider.py           # IVT Rego 1000 implementation
+│   ├── registers.py          # IVT register definitions (Rego 1000)
+│   ├── alarms.py             # IVT Rego 1000 alarm codes
+│   └── schema.yaml           # IVT Rego 1000 live system schema
 └── nibe/
     ├── provider.py           # NIBE-specific implementation
     ├── registers.py          # NIBE register definitions (F/S-series)
@@ -81,14 +86,14 @@ Dashboarden använder en **hybrid approach**:
 
 ```yaml
 # Heat Pump Brand Configuration
-# Select your heat pump brand: 'thermia', 'ivt', or 'nibe'
+# Select your heat pump brand: 'thermia', 'ivt' (Rego 600/637), 'ivt_rego1000' or 'nibe'
 brand: thermia
 ```
 
 ### Environment Variable (alternativ)
 
 ```bash
-export HEATPUMP_BRAND=ivt  # eller 'thermia', 'nibe'
+export HEATPUMP_BRAND=ivt  # eller 'thermia', 'ivt_rego1000', 'nibe'
 ```
 
 ## Gateway & Data Collection
@@ -448,6 +453,19 @@ docker-compose logs collector | grep "Loaded provider"
 # Should show: "Loaded provider for brand: IVT Greenline"
 ```
 
+### IVT Rego 1000
+```bash
+# Set brand in config
+brand: ivt_rego1000
+
+# Restart
+docker-compose restart collector dashboard
+
+# Verify
+docker-compose logs collector | grep "Loaded provider"
+# Should show: "Loaded provider for brand: IVT Rego 1000"
+```
+
 ### NIBE
 ```bash
 # Set brand in config
@@ -474,6 +492,13 @@ docker-compose logs collector | grep "Loaded provider"
 - Alarms: `providers/ivt/alarms.py`
 - Provider: `providers/ivt/provider.py`
 - IVT Rego docs: `C00.pdf`
+
+### IVT Rego 1000
+- Registers: `providers/ivt_rego1000/registers.py`
+- Alarms: `providers/ivt_rego1000/alarms.py`
+- Provider: `providers/ivt_rego1000/provider.py`
+- IVT Rego 1000 / Bosch Pro Control 500 docs: `C30.pdf` (Husdata H66, 2025-11-14)
+- Rego 1000 saknar larmkodsregister, larm visas endast via larmstatus (1A20)
 
 ### NIBE
 - Registers: `providers/nibe/registers.py`
