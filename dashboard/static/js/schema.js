@@ -42,6 +42,13 @@
         if (c.value) bindings.push(latest => { node.textContent = format(latest[c.value], c.unit, c.decimals); });
     }
 
+    // Optional setpoint shown under a value: "Bör 32.0°C"
+    function setpointText(parent, x, y, c) {
+        if (!c.setpoint) return;
+        const t = el('text', { x, y, class: 'sch-setpoint' }, parent, 'Bör --');
+        bindings.push(latest => { t.textContent = 'Bör ' + format(latest[c.setpoint], c.unit, c.decimals); });
+    }
+
     function valueBox(parent, cx, cy, w, h, c) {
         el('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 2, class: 'sch-valuebox' }, parent);
         const t = el('text', { x: cx, y: cy + 1, class: 'sch-value', style: `font-size:${h * 0.5}px` }, parent, '--');
@@ -123,6 +130,18 @@
                 el('path', { d: `M${mx + 5},${my - 20} L${mx - 6},${my + 1} L${mx + 6},${my - 1} L${mx - 5},${my + 20}`, class: 'sch-bolt' }, s);
                 bindActive(s, step.active);
             });
+            // Optional percentage: fill from the bottom and value above the heater
+            if (c.value) {
+                const fill = el('rect', { x: c.x + 2, y: c.y + c.h, width: c.w - 4, height: 0, class: 'sch-heater-fill' }, g);
+                const pct = el('text', { x: c.x + c.w / 2, y: c.y - 8, class: 'sch-heater-pct' }, g, '-- %');
+                bindings.push(latest => {
+                    const v = Number(latest[c.value]);
+                    const h = isNaN(v) ? 0 : c.h * Math.max(0, Math.min(100, v)) / 100;
+                    fill.setAttribute('y', c.y + c.h - h);
+                    fill.setAttribute('height', h);
+                    pct.textContent = format(latest[c.value], ' %', c.decimals ?? 0);
+                });
+            }
         },
 
         valve3(g, c) {
@@ -139,6 +158,7 @@
             el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, rx: 6, class: 'sch-tank-body' }, p);
             el('text', { x: c.x + c.w / 2, y: c.y + 18, class: 'sch-label' }, p, c.label || '');
             valueBox(p, c.x + c.w / 2, c.y + 44, c.w - 20, 30, c);
+            setpointText(p, c.x + c.w / 2, c.y + 67, c);
             el('circle', { cx: c.x + c.w / 2, cy: c.y + c.h - 45, r: 14, class: 'sch-tank-dial' }, p);
             el('rect', { x: c.x + c.w / 2 - 15, y: c.y + c.h - 22, width: 30, height: 10, rx: 5, class: 'sch-tank-led' }, p);
             bindActive(p, c.active);
@@ -164,6 +184,7 @@
             const h = c.h || 30;
             if (c.label) el('text', { x: c.x, y: c.y - h / 2 - 9, class: 'sch-label' }, g, c.label);
             valueBox(g, c.x, c.y, c.w || 72, h, c);
+            setpointText(g, c.x, c.y + h / 2 + 14, c);
         },
 
         label(g, c) {

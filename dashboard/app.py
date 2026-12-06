@@ -84,6 +84,9 @@ def load_provider():
 # Initialize global objects
 provider = load_provider()
 data_query = HeatPumpDataQuery()
+# Setpoints and the sensors they regulate against (empty for brands without pairs)
+SETPOINT_METRICS = list(dict.fromkeys(
+    m for p in provider.get_setpoint_pairs() for m in (p['setpoint'], p['actual'])))
 LONGTERM_BUCKET = os.getenv('INFLUXDB_LONGTERM_BUCKET', 'heatpump_longterm')
 spot_prices = SpotPrices(data_query, LONGTERM_BUCKET)
 daily_stats = DailyStats(data_query, spot_prices, LONGTERM_BUCKET)
@@ -111,7 +114,8 @@ def index():
                          brand=provider.get_brand_name(),
                          brand_name=provider.get_display_name(),
                          dashboard_title=provider.get_dashboard_title(),
-                         schema=provider.get_schema_layout())
+                         schema=provider.get_schema_layout(),
+                         setpoint_pairs=provider.get_setpoint_pairs())
 
 def clean_nan_values(obj):
     """
@@ -411,6 +415,7 @@ SCHEMA_HEADER = """# Live system schema - edited with /schema-editor
 # Points (pump, compressor, expansion, valve3, sensor): x,y = center.
 # Sizes: pipe_width (default 14) or width per pipe; r (pump, compressor); size (valve3, expansion, label).
 # Conditions: a metric name (on when > 0), or {key, gt|lt|eq|ne}, or {all: [...]}, {any: [...]}.
+# setpoint (sensor, tank): metric shown as "Bör" under the value. value (heater): percentage fill.
 """
 
 
@@ -453,7 +458,7 @@ def validate_schema_layout(layout):
 
 
 SCHEMA_KEY_ORDER = ['type', 'name', 'medium', 'width', 'x', 'y', 'w', 'h', 'r', 'size', 'points', 'label', 'text',
-                    'value', 'unit', 'decimals', 'key', 'gt', 'lt', 'eq', 'ne', 'all', 'any',
+                    'value', 'setpoint', 'unit', 'decimals', 'key', 'gt', 'lt', 'eq', 'ne', 'all', 'any',
                     'active', 'flow', 'rows', 'steps']
 
 
@@ -702,6 +707,7 @@ def fetch_all_data_batch(time_range):
         'pressure_tube_temp', 'hot_gas_compressor',  # Hetgas: Thermia uses pressure_tube_temp, IVT uses hot_gas_compressor
         'degree_minutes'  # Integral for Thermia
     ]
+    viz_metrics += [m for m in SETPOINT_METRICS if m not in viz_metrics]
     viz_aggregation = data_query._get_cop_aggregation_window(time_range)
 
     # Hot water cycles need fine-grained data (coarse buckets hide short cycles).
@@ -883,6 +889,7 @@ def get_temperature_data_from_pivot(df_pivot):
             'pressure_tube_temp', 'hot_gas_compressor',  # Hetgas: Thermia or IVT
             'degree_minutes'  # Integral for Thermia
         ]
+        metrics += [m for m in SETPOINT_METRICS if m not in metrics]
 
         result = {'timestamps': timestamps}
         for metric in metrics:

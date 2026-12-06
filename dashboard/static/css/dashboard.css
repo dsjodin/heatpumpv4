@@ -873,6 +873,9 @@ body {
 .sch-heater-label { font-size: 12px; font-family: monospace; text-anchor: middle; fill: #111; }
 .sch-bolt { fill: none; stroke: var(--sch-stroke); stroke-width: 2; }
 .sch-heater.active .sch-heater-body { fill: #ffe08a; }
+.sch-heater-fill { fill: rgba(232, 89, 12, 0.35); pointer-events: none; }
+.sch-heater-pct { font-size: 14px; font-weight: 700; fill: #111; text-anchor: middle; }
+.sch-setpoint { font-size: 12px; fill: #555; text-anchor: middle; dominant-baseline: middle; }
 .sch-heater.active .sch-bolt { stroke: #e8590c; stroke-width: 3; animation: sch-pulse 1s ease-in-out infinite; }
 
 .sch-valve-body { fill: #b9d9bf; stroke: var(--sch-stroke); stroke-width: 2; }

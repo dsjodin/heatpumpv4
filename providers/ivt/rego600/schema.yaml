@@ -34,13 +34,14 @@ components:
     y: 120
     w: 80
     h: 75
+    value: additional_heat_percent
     steps:
       - { label: 3kW, active: add_heat_step_1 }
       - { label: 6kW, active: add_heat_step_2 }
   - { type: valve3, name: Växelventil, x: 603, y: 250, active: { key: switch_valve_status, gt: 0 } }
-  - { type: tank, x: 555, y: 65, w: 100, h: 135, label: Varmvatten, value: hot_water_top, unit: "°C", active: { key: switch_valve_status, gt: 0 } }
+  - { type: tank, x: 555, y: 65, w: 100, h: 135, label: Varmvatten, value: hot_water_top, setpoint: warm_water_setpoint, unit: "°C", active: { key: switch_valve_status, gt: 0 } }
   - { type: radiator, name: Radiator, x: 660, y: 225, w: 135, h: 130, active: { any: [{ key: switch_valve_status, eq: 0 }, { key: heat_carrier_forward, gt: 32 }] } }
   - { type: sensor, x: 110, y: 250, label: KB In, value: brine_in_evaporator, unit: "°C" }
   - { type: sensor, x: 110, y: 330, label: KB Ut, value: brine_out_condenser, unit: "°C" }
   - { type: sensor, x: 510, y: 250, label: Framledning, value: heat_carrier_forward, unit: "°C" }
-  - { type: sensor, x: 510, y: 330, label: Radiator retur, value: heat_carrier_return, unit: "°C" }
+  - { type: sensor, x: 510, y: 330, label: Radiator retur, value: radiator_return, setpoint: heating_setpoint, unit: "°C" }

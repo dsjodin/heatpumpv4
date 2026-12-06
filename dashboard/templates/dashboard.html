@@ -338,7 +338,9 @@
                                         <option value="power">Effekt</option>
                                         <option value="cop">COP</option>
                                         <option value="energy">Energiflöde</option>
+                                        {% if setpoint_pairs %}<option value="control">Reglering</option>{% endif %}
                                     </select>
+                                    <script id="setpoint-pairs" type="application/json">{{ setpoint_pairs|tojson }}</script>
                                 </div>
                                 <div class="col-md-7">
                                     <label class="form-label small mb-1">Överlägg (visa på/av perioder)</label>

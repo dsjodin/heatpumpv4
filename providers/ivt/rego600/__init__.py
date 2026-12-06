@@ -34,4 +34,10 @@ CONTROLLER = {
     'extra_hot_water_register': '7209',
     'alarm_reset_register': '12F2',
     'heating_circuit_2_registers': {},
+    # Rego 600 regulates heating on the radiator return (GT1)
+    'setpoint_pairs': [
+        {'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_return'},
+        {'name': 'Varmvatten', 'setpoint': 'warm_water_setpoint', 'actual': 'hot_water_top'},
+        {'name': 'Rum', 'setpoint': 'room_temp_setpoint', 'actual': 'indoor_temp'},
+    ],
 }

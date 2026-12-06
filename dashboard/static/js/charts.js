@@ -23,6 +23,9 @@ const COLORS = {
     pressure_tube_temp: '#2c3e50',  // Dark blue for Hetgas (Thermia)
     hot_gas_compressor: '#2c3e50',  // Dark blue for Hetgas (IVT)
     indoor_temp: '#10ac84',
+    radiator_forward_2: '#e17055',  // Heating circuit 2 (IVT Rego 1000)
+    indoor_temp_2: '#00b894',
+    aux_heat: '#e74c3c',  // Electric heater percentage
     degree_minutes: '#636e72',  // Integral (Thermia only)
     radiator_delta: '#e67e22',  // Orange for radiator/heat carrier delta
     brine_delta: '#9b59b6',     // Purple for brine/köldbärare delta
@@ -122,6 +125,9 @@ function updateMainChart(data) {
             break;
         case 'energy':
             renderEnergyChart(data);
+            break;
+        case 'control':
+            renderControlChart(data);
             break;
         default:
             renderTemperatureChart(data);
@@ -384,11 +390,21 @@ function renderPowerChart(data) {
         });
     }
 
+    const aux = auxHeatSeries(data);
+    if (aux) series.push(aux);
+
     // Add overlay bands
     const markAreas = buildOverlayMarkAreas(data, null);
     if (series.length > 0 && markAreas.length > 0) {
         series[0].markArea = { silent: true, data: markAreas };
     }
+
+    const yAxis = [{
+        type: 'value',
+        name: 'W',
+        axisLabel: { formatter: '{value} W' }
+    }];
+    if (aux) yAxis.push(auxHeatAxis());
 
     const option = {
         tooltip: {
@@ -399,13 +415,15 @@ function renderPowerChart(data) {
                 let result = time.toLocaleString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '<br/>';
                 params.forEach(p => {
                     if (p.value && p.value[1] !== null && p.value[1] !== undefined) {
-                        result += `${p.marker} ${p.seriesName}: ${p.value[1].toFixed(0)} W<br/>`;
+                        const unit = p.seriesName === AUX_SERIES_NAME ? ' %' : ' W';
+                        result += `${p.marker} ${p.seriesName}: ${p.value[1].toFixed(0)}${unit}<br/>`;
                     }
                 });
                 return result;
             }
         },
-        grid: { left: 60, right: 20, top: 20, bottom: 80 },
+        legend: aux ? { data: series.map(s => s.name), bottom: 0 } : undefined,
+        grid: { left: 60, right: aux ? 60 : 20, top: 20, bottom: 80 },
         xAxis: {
             type: 'time',
             axisLabel: {
@@ -415,11 +433,7 @@ function renderPowerChart(data) {
                 }
             }
         },
-        yAxis: {
-            type: 'value',
-            name: 'W',
-            axisLabel: { formatter: '{value} W' }
-        },
+        yAxis: yAxis,
         series: series,
         dataZoom: [
             {
@@ -442,8 +456,167 @@ function renderPowerChart(data) {
         ]
     };
 
-    mainChart.setOption(option, { notMerge: false, lazyUpdate: true });
+    mainChart.setOption(option, { notMerge: true, lazyUpdate: true });
     updateChartTitle('power');
+}
+
+// ==================== Aux heater percentage (right axis) ====================
+
+const AUX_SERIES_NAME = 'Elpatron';
+
+function auxHeatSeries(data) {
+    const values = data.power && data.power.additional_heat_percent;
+    if (!Array.isArray(values) || values.length === 0) return null;
+    return {
+        name: AUX_SERIES_NAME,
+        type: 'line',
+        step: 'end',
+        data: values,
+        symbol: 'none',
+        yAxisIndex: 1,
+        areaStyle: { opacity: 0.15, color: COLORS.aux_heat },
+        lineStyle: { width: 1.5, color: COLORS.aux_heat },
+        itemStyle: { color: COLORS.aux_heat }
+    };
+}
+
+function auxHeatAxis() {
+    return {
+        type: 'value',
+        name: '%',
+        position: 'right',
+        min: 0,
+        max: 100,
+        splitLine: { show: false },
+        axisLabel: { formatter: '{value} %' }
+    };
+}
+
+// ==================== Control Chart (setpoint vs actual) ====================
+
+let setpointPairs = null;
+
+function getSetpointPairs() {
+    if (setpointPairs === null) {
+        const el = document.getElementById('setpoint-pairs');
+        try {
+            setpointPairs = el ? JSON.parse(el.textContent) : [];
+        } catch (e) {
+            setpointPairs = [];
+        }
+    }
+    return setpointPairs;
+}
+
+function renderControlChart(data) {
+    if (!data.temperature || !data.temperature.timestamps) return;
+
+    const timestamps = data.temperature.timestamps;
+    const series = [];
+    const hasData = values => Array.isArray(values) && values.some(v => v !== null && v !== undefined);
+
+    getSetpointPairs().forEach(pair => {
+        const actual = data.temperature[pair.actual];
+        const setpoint = data.temperature[pair.setpoint];
+        if (!hasData(actual) && !hasData(setpoint)) return;
+        const color = COLORS[pair.actual] || '#888';
+        if (hasData(actual)) {
+            series.push({
+                name: pair.name,
+                type: 'line',
+                data: timestamps.map((t, i) => [t, actual[i]]),
+                smooth: true,
+                symbol: 'none',
+                yAxisIndex: 0,
+                lineStyle: { width: 2, color: color },
+                itemStyle: { color: color }
+            });
+        }
+        if (hasData(setpoint)) {
+            series.push({
+                name: `${pair.name} börvärde`,
+                type: 'line',
+                step: 'end',
+                data: timestamps.map((t, i) => [t, setpoint[i]]),
+                symbol: 'none',
+                yAxisIndex: 0,
+                lineStyle: { width: 2, color: color, type: 'dashed' },
+                itemStyle: { color: color }
+            });
+        }
+    });
+
+    const aux = auxHeatSeries(data);
+    if (aux) series.push(aux);
+
+    const markAreas = buildOverlayMarkAreas(data, timestamps);
+    if (series.length > 0 && markAreas.length > 0) {
+        series[0].markArea = { silent: true, data: markAreas };
+    }
+
+    const yAxis = [{
+        type: 'value',
+        name: '°C',
+        axisLabel: { formatter: '{value}°C' }
+    }];
+    if (aux) yAxis.push(auxHeatAxis());
+
+    const option = {
+        tooltip: {
+            trigger: 'axis',
+            formatter: function(params) {
+                if (!params || params.length === 0) return '';
+                const time = new Date(params[0].value[0]);
+                let result = time.toLocaleString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '<br/>';
+                params.forEach(p => {
+                    if (p.value && p.value[1] !== null && p.value[1] !== undefined) {
+                        const isAux = p.seriesName === AUX_SERIES_NAME;
+                        result += `${p.marker} ${p.seriesName}: ${p.value[1].toFixed(isAux ? 0 : 1)}${isAux ? ' %' : '°C'}<br/>`;
+                    }
+                });
+                return result;
+            }
+        },
+        legend: {
+            data: series.map(s => s.name),
+            bottom: 0,
+            type: 'scroll'
+        },
+        grid: { left: 50, right: aux ? 60 : 20, top: 20, bottom: 80 },
+        xAxis: {
+            type: 'time',
+            axisLabel: {
+                formatter: (value) => {
+                    const d = new Date(value);
+                    return d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+                }
+            }
+        },
+        yAxis: yAxis,
+        series: series,
+        dataZoom: [
+            {
+                type: 'inside',
+                start: savedZoomState ? savedZoomState.start : 0,
+                end: savedZoomState ? savedZoomState.end : 100
+            },
+            {
+                type: 'slider',
+                start: savedZoomState ? savedZoomState.start : 0,
+                end: savedZoomState ? savedZoomState.end : 100,
+                height: 30,
+                bottom: 30,
+                showDetail: true,
+                labelFormatter: (value) => {
+                    const d = new Date(value);
+                    return d.toLocaleString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                }
+            }
+        ]
+    };
+
+    mainChart.setOption(option, { notMerge: true, lazyUpdate: true });
+    updateChartTitle('control');
 }
 
 // ==================== COP Chart ====================
@@ -776,7 +949,8 @@ function updateChartTitle(chartType) {
         temperature: '<i class="fas fa-temperature-high me-2"></i>Temperaturer',
         power: '<i class="fas fa-bolt me-2"></i>Effekt',
         cop: '<i class="fas fa-chart-line me-2"></i>Interval COP (15 min)',
-        energy: '<i class="fas fa-pie-chart me-2"></i>Energifördelning'
+        energy: '<i class="fas fa-pie-chart me-2"></i>Energifördelning',
+        control: '<i class="fas fa-crosshairs me-2"></i>Reglering: börvärde mot ärvärde'
     };
 
     titleEl.innerHTML = titles[chartType] || titles.temperature;
