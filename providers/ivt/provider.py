@@ -6,7 +6,7 @@ Provider for IVT heat pumps. Register lists differ per controller:
 """
 
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 
 from providers.base import HeatPumpProvider
 from . import rego600, rego1000
@@ -59,6 +59,9 @@ class IVTProvider(HeatPumpProvider):
 
     def get_auxiliary_heat_config(self) -> Dict[str, Any]:
         return self._ctrl['aux_heat']
+
+    def get_setpoint_pairs(self) -> List[Dict[str, str]]:
+        return self._ctrl['setpoint_pairs']
 
     def get_schema_path(self) -> Path:
         return Path(__file__).parent / self.controller / 'schema.yaml'

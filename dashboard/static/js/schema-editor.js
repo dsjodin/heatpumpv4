@@ -11,14 +11,14 @@
         pipe: ['name', 'medium', 'width', 'flow', 'points'],
         cabinet: ['name', 'x', 'y', 'w', 'h'],
         display: ['name', 'x', 'y', 'w', 'h', 'rows'],
-        heater: ['name', 'x', 'y', 'w', 'h', 'steps'],
-        tank: ['name', 'x', 'y', 'w', 'h', 'label', 'value', 'unit', 'decimals', 'active'],
+        heater: ['name', 'x', 'y', 'w', 'h', 'steps', 'value', 'decimals'],
+        tank: ['name', 'x', 'y', 'w', 'h', 'label', 'value', 'setpoint', 'unit', 'decimals', 'active'],
         radiator: ['name', 'x', 'y', 'w', 'h', 'active'],
         pump: ['name', 'x', 'y', 'r', 'active'],
         compressor: ['name', 'x', 'y', 'r', 'active'],
         valve3: ['name', 'x', 'y', 'size', 'active'],
         expansion: ['name', 'x', 'y', 'size'],
-        sensor: ['name', 'x', 'y', 'w', 'h', 'label', 'value', 'unit', 'decimals'],
+        sensor: ['name', 'x', 'y', 'w', 'h', 'label', 'value', 'setpoint', 'unit', 'decimals'],
         label: ['name', 'x', 'y', 'text', 'size']
     };
     const NUMBER = new Set(['x', 'y', 'w', 'h', 'r', 'size', 'width', 'decimals']);
@@ -27,7 +27,7 @@
     const LABELS = {
         name: 'Namn (valfritt, bara för dig)',
         x: 'X', y: 'Y', w: 'Bredd', h: 'Höjd', r: 'Radie', size: 'Storlek', width: 'Rörbredd', decimals: 'Decimaler',
-        label: 'Etikett', value: 'Register', unit: 'Enhet', text: 'Text', medium: 'Medium',
+        label: 'Etikett', value: 'Register', setpoint: 'Börvärde (register)', unit: 'Enhet', text: 'Text', medium: 'Medium',
         active: 'Aktiv när', flow: 'Flöde när', points: 'Punkter', rows: 'Rader', steps: 'Steg'
     };
     const DEFAULTS = {
@@ -557,7 +557,7 @@
             if (NUMBER.has(key)) {
                 return props.append(field(LABELS[key], input('number', item[key], v => setKey(item, key, v === '' ? undefined : Number(v)))));
             }
-            if (key === 'value') {
+            if (key === 'value' || key === 'setpoint') {
                 return props.append(field(LABELS[key], input('text', item[key], v => setKey(item, key, v), { list: 'sed-registers' }), valueHint(item[key])));
             }
             props.append(field(LABELS[key], input('text', item[key], v => setKey(item, key, v))));

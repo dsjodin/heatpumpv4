@@ -38,4 +38,12 @@ CONTROLLER = {
         'radiator_pump_2_status': '1A21',
         'switch_valve_2_status': '1A08'
     },
+    # Rego 1000 regulates heating on the flow temperature (T1)
+    'setpoint_pairs': [
+        {'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_forward'},
+        {'name': 'Varmvatten', 'setpoint': 'warm_water_setpoint', 'actual': 'hot_water_top'},
+        {'name': 'Rum', 'setpoint': 'room_temp_setpoint', 'actual': 'indoor_temp'},
+        {'name': 'Värme krets 2', 'setpoint': 'heating_setpoint_2', 'actual': 'radiator_forward_2'},
+        {'name': 'Rum krets 2', 'setpoint': 'room_temp_setpoint_2', 'actual': 'indoor_temp_2'},
+    ],
 }

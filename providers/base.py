@@ -314,6 +314,15 @@ class HeatPumpProvider(ABC):
         """Return alarm reset register ID if supported."""
         return None
 
+    def get_setpoint_pairs(self) -> List[Dict[str, str]]:
+        """
+        Return setpoints paired with the sensor the controller regulates against.
+
+        Returns:
+            [{'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_forward'}, ...]
+        """
+        return []
+
     def supports_write(self) -> bool:
         """Does this provider support writing to registers?"""
         return False
