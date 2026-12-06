@@ -7,6 +7,10 @@
 # New brands are auto-discovered from the providers/ directory
 brand: thermia
 
+# Controller variant (only used by brands with several register lists)
+# IVT: 'rego600' (Rego 600/637, default) or 'rego1000' (Rego 1000 / Bosch Pro Control 500)
+# controller: rego1000
+
 # Data Collection Settings
 # ------------------------
 # Data is collected via HTTP API from the H66 gateway

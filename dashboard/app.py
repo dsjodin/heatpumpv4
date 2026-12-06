@@ -69,8 +69,9 @@ socketio = SocketIO(
 def load_provider():
     """Load heat pump provider from config"""
     try:
-        brand = load_config().get('brand') or os.getenv('HEATPUMP_BRAND', 'thermia')
-        provider = get_provider(brand)
+        config = load_config()
+        brand = config.get('brand') or os.getenv('HEATPUMP_BRAND', 'thermia')
+        provider = get_provider(brand, config.get('controller'))
         logger.info(f"✅ Loaded provider: {provider.get_display_name()}")
         return provider
     except Exception as e:

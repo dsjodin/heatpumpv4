@@ -27,8 +27,13 @@ class HeatPumpProvider(ABC):
     can be overridden if the brand supports those features.
     """
 
-    def __init__(self):
-        """Initialize provider and cache commonly used data"""
+    def __init__(self, controller: Optional[str] = None):
+        """Initialize provider and cache commonly used data.
+
+        controller selects a controller-specific register list for brands that have
+        several (e.g. IVT rego600/rego1000). Brands with a single list ignore it.
+        """
+        self.controller = controller
         self._brand_name = self.get_brand_name()
         self._registers = None  # Lazy loaded
         self._alarm_codes = None  # Lazy loaded

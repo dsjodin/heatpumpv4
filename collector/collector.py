@@ -93,7 +93,7 @@ class HeatPumpAPICollector:
         # Get brand-specific provider (reads from config.yaml first, then env var)
         brand = load_brand_from_config()
         try:
-            self.provider = get_provider(brand)
+            self.provider = get_provider(brand, load_config().get('controller'))
             logger.info(f"Loaded provider for brand: {self.provider.get_display_name()}")
         except ValueError as e:
             logger.error(f"Failed to load provider: {e}")

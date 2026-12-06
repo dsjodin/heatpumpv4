@@ -67,9 +67,10 @@ class HeatPumpDataQuery:
         self.client = InfluxDBClient(url=self.url, token=self.token, org=self.org)
         self.query_api = self.client.query_api()
 
-        brand = load_config().get('brand') or os.getenv('HEATPUMP_BRAND', 'thermia')
+        config = load_config()
+        brand = config.get('brand') or os.getenv('HEATPUMP_BRAND', 'thermia')
         try:
-            self.provider = get_provider(brand)
+            self.provider = get_provider(brand, config.get('controller'))
         except Exception as e:
             logger.warning(f"Failed to load provider '{brand}': {e}, defaulting to Thermia")
             from providers.thermia.provider import ThermiaProvider
