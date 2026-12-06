@@ -21,6 +21,7 @@ import logging
 import yaml
 import math
 import pandas as pd
+import requests
 import numpy as np
 from datetime import datetime, timedelta
 
@@ -583,87 +584,90 @@ def restart_service():
 @app.route('/api/debug/all-metrics')
 def get_all_metrics_debug():
     """
-    DEBUG ENDPOINT: Get all current metrics from InfluxDB
-    Returns all available metrics with their latest values for troubleshooting
+    DEBUG ENDPOINT: every register for the active provider/controller with
+    raw value straight from H66, converted value and latest value stored in InfluxDB.
+    Registers H66 reports that are not defined in the provider are included as unknown.
     """
-    try:
-        logger.info("🔧 Debug: Fetching all metrics")
+    def native(v):
+        return v.item() if hasattr(v, 'item') else v
 
-        # Query to get ALL unique metric names from the last hour
+    # Raw values directly from the H66 gateway
+    raw, h66_error = {}, None
+    h66_ip = os.getenv('H66_IP')
+    if h66_ip:
+        try:
+            r = requests.get(f"http://{h66_ip}/api/alldata", timeout=5)
+            r.raise_for_status()
+            raw = {k.upper(): v for k, v in r.json().items()}
+        except Exception as e:
+            h66_error = str(e)
+    else:
+        h66_error = 'H66_IP saknas i dashboardens miljö'
+
+    # Latest stored value per register (last 24h)
+    stored, db_error = {}, None
+    try:
         query = f'''
             from(bucket: "{data_query.bucket}")
-                |> range(start: -1h)
+                |> range(start: -24h)
                 |> filter(fn: (r) => r._measurement == "heatpump")
-                |> keep(columns: ["name", "_value", "_time"])
+                |> group(columns: ["register_id"])
+                |> sort(columns: ["_time"])
                 |> last()
+                |> keep(columns: ["register_id", "name", "_value", "_time"])
         '''
-
-        logger.info(f"🔧 Debug query: {query}")
         df = data_query.query_api.query_data_frame(query)
-
-        # Handle case where result is a list of DataFrames
         if isinstance(df, list):
-            if len(df) == 0:
-                logger.warning("⚠️ No data returned from query")
-                return jsonify({
-                    'total_metrics': 0,
-                    'metrics': [],
-                    'timestamp': datetime.now().isoformat(),
-                    'brand': provider.get_brand_name(),
-                    'message': 'No data found in last hour'
-                })
-            df = pd.concat(df, ignore_index=True)
-
-        logger.info(f"🔧 Debug: DataFrame shape: {df.shape}, columns: {list(df.columns) if not df.empty else 'empty'}")
-
-        # Values are already converted by the collector before storing to DB
-        metrics = []
-
-        if not df.empty:
-            # Group by metric name
-            for metric_name in df['name'].unique():
-                metric_data = df[df['name'] == metric_name].iloc[0]
-
-                value = metric_data['_value']
-                timestamp = metric_data['_time']
-
-                # Convert numpy types to native Python types for JSON serialization
-                if hasattr(value, 'item'):
-                    # numpy int64/float64 -> Python int/float
-                    display_value = value.item()
-                else:
-                    display_value = value
-
-                # Format value based on type
-                if isinstance(display_value, float):
-                    formatted_value = f"{display_value:.1f}"
-                else:
-                    formatted_value = f"{display_value}"
-
-                metrics.append({
-                    'name': metric_name,
-                    'value': display_value,
-                    'formatted_value': formatted_value,
-                    'timestamp': timestamp.isoformat() if hasattr(timestamp, 'isoformat') else str(timestamp),
-                    'type': type(display_value).__name__
-                })
-
-        # Sort by metric name
-        metrics.sort(key=lambda x: x['name'])
-
-        result = {
-            'total_metrics': len(metrics),
-            'metrics': metrics,
-            'timestamp': datetime.now().isoformat(),
-            'brand': provider.get_brand_name()
-        }
-
-        logger.info(f"✅ Debug: Found {len(metrics)} metrics")
-        return jsonify(result)
-
+            df = pd.concat(df, ignore_index=True) if df else pd.DataFrame()
+        for _, row in df.iterrows():
+            if pd.notna(row.get('register_id')):
+                stored[str(row['register_id']).upper()] = {
+                    'name': row.get('name'),
+                    'value': native(row['_value']),
+                    'time': row['_time'].isoformat() if hasattr(row['_time'], 'isoformat') else str(row['_time'])
+                }
     except Exception as e:
-        logger.error(f"❌ Error in debug endpoint: {e}", exc_info=True)
-        return jsonify({'error': str(e), 'metrics': [], 'traceback': str(e)}), 500
+        logger.error(f"❌ Debug: InfluxDB query failed: {e}", exc_info=True)
+        db_error = str(e)
+
+    registers = provider.registers
+    rows = []
+    for reg_id in sorted(set(registers) | set(raw) | set(stored)):
+        info = registers.get(reg_id)
+        raw_value = raw.get(reg_id)
+        converted = None
+        if info and raw_value is not None:
+            try:
+                converted = int(raw_value) / 10.0 if provider.should_divide_by_10(reg_id) else int(raw_value)
+            except (TypeError, ValueError):
+                converted = None
+        db = stored.get(reg_id, {})
+        rows.append({
+            'register_id': reg_id,
+            'name': info['name'] if info else db.get('name'),
+            'description': info.get('description', '') if info else '',
+            'unit': info.get('unit', '') if info else '',
+            'type': info.get('type', '') if info else '',
+            'defined': info is not None,
+            'raw': raw_value,
+            'value': converted,
+            'stored_value': db.get('value'),
+            'stored_time': db.get('time'),
+        })
+
+    return jsonify({
+        'brand': provider.get_brand_name(),
+        'controller': provider.controller,
+        'display_name': provider.get_display_name(),
+        'timestamp': datetime.now().isoformat(),
+        'h66_ip': h66_ip,
+        'h66_error': h66_error,
+        'db_error': db_error,
+        'total_defined': len(registers),
+        'total_h66': len(raw),
+        'total_unknown': sum(1 for r in rows if not r['defined'] and r['raw'] is not None),
+        'registers': rows,
+    })
 
 
 # Metrics shown with min/max/avg in the status panels
