@@ -24,15 +24,17 @@ providers/
 │   ├── alarms.py             # Thermia alarm codes
 │   └── schema.yaml           # Thermia live system schema
 ├── ivt/
-│   ├── provider.py           # IVT-specific implementation
-│   ├── registers.py          # IVT register definitions (Rego 600/637)
-│   ├── alarms.py             # IVT alarm codes
-│   └── schema.yaml           # IVT live system schema
-├── ivt_rego1000/
-│   ├── provider.py           # IVT Rego 1000 implementation
-│   ├── registers.py          # IVT register definitions (Rego 1000)
-│   ├── alarms.py             # IVT Rego 1000 alarm codes
-│   └── schema.yaml           # IVT Rego 1000 live system schema
+│   ├── provider.py           # IVT-specific implementation, picks controller
+│   ├── rego600/              # Rego 600/637 (default)
+│   │   ├── __init__.py       # Controller config (alarm/runtime/aux registers)
+│   │   ├── registers.py      # Register definitions
+│   │   ├── alarms.py         # Alarm codes
+│   │   └── schema.yaml       # Live system schema
+│   └── rego1000/             # Rego 1000 / Bosch Pro Control 500
+│       ├── __init__.py
+│       ├── registers.py
+│       ├── alarms.py
+│       └── schema.yaml
 └── nibe/
     ├── provider.py           # NIBE-specific implementation
     ├── registers.py          # NIBE register definitions (F/S-series)
@@ -86,14 +88,17 @@ Dashboarden använder en **hybrid approach**:
 
 ```yaml
 # Heat Pump Brand Configuration
-# Select your heat pump brand: 'thermia', 'ivt' (Rego 600/637), 'ivt_rego1000' or 'nibe'
+# Select your heat pump brand: 'thermia', 'ivt', or 'nibe'
 brand: thermia
+
+# Controller variant (IVT only): 'rego600' (default) or 'rego1000'
+# controller: rego1000
 ```
 
 ### Environment Variable (alternativ)
 
 ```bash
-export HEATPUMP_BRAND=ivt  # eller 'thermia', 'ivt_rego1000', 'nibe'
+export HEATPUMP_BRAND=ivt  # eller 'thermia', 'nibe'
 ```
 
 ## Gateway & Data Collection
@@ -444,26 +449,15 @@ docker-compose logs collector | grep "Loaded provider"
 ```bash
 # Set brand in config
 brand: ivt
+controller: rego600   # or rego1000
 
 # Restart
 docker-compose restart collector dashboard
 
 # Verify
 docker-compose logs collector | grep "Loaded provider"
-# Should show: "Loaded provider for brand: IVT Greenline"
-```
-
-### IVT Rego 1000
-```bash
-# Set brand in config
-brand: ivt_rego1000
-
-# Restart
-docker-compose restart collector dashboard
-
-# Verify
-docker-compose logs collector | grep "Loaded provider"
-# Should show: "Loaded provider for brand: IVT Rego 1000"
+# Should show: "Loaded provider for brand: IVT Greenline" (rego600)
+#          or: "Loaded provider for brand: IVT Rego 1000" (rego1000)
 ```
 
 ### NIBE
@@ -488,17 +482,11 @@ docker-compose logs collector | grep "Loaded provider"
 - Husdata docs: https://online.husdata.se/h-docs/C60.pdf
 
 ### IVT
-- Registers: `providers/ivt/registers.py`
-- Alarms: `providers/ivt/alarms.py`
 - Provider: `providers/ivt/provider.py`
-- IVT Rego docs: `C00.pdf`
-
-### IVT Rego 1000
-- Registers: `providers/ivt_rego1000/registers.py`
-- Alarms: `providers/ivt_rego1000/alarms.py`
-- Provider: `providers/ivt_rego1000/provider.py`
-- IVT Rego 1000 / Bosch Pro Control 500 docs: `C30.pdf` (Husdata H66, 2025-11-14)
+- Rego 600/637 (`controller: rego600`, default): `providers/ivt/rego600/`, docs `C00.pdf`
+- Rego 1000 / Bosch Pro Control 500 (`controller: rego1000`): `providers/ivt/rego1000/`, docs `C30.pdf` (Husdata H66, 2025-11-14)
 - Rego 1000 saknar larmkodsregister, larm visas endast via larmstatus (1A20)
+- Ny styrenhet: skapa `providers/ivt/<namn>/` med `__init__.py` (CONTROLLER), `registers.py`, `alarms.py`, `schema.yaml` och lägg till den i `CONTROLLERS` i `providers/ivt/provider.py`
 
 ### NIBE
 - Registers: `providers/nibe/registers.py`

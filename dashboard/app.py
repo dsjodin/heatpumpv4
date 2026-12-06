@@ -69,8 +69,9 @@ socketio = SocketIO(
 def load_provider():
     """Load heat pump provider from config"""
     try:
-        brand = load_config().get('brand') or os.getenv('HEATPUMP_BRAND', 'thermia')
-        provider = get_provider(brand)
+        config = load_config()
+        brand = config.get('brand') or os.getenv('HEATPUMP_BRAND', 'thermia')
+        provider = get_provider(brand, config.get('controller'))
         logger.info(f"✅ Loaded provider: {provider.get_display_name()}")
         return provider
     except Exception as e:
@@ -304,7 +305,7 @@ def save_settings():
         return val
 
     if 'brand' in data:
-        if data['brand'] not in get_supported_brands():
+        if data['brand'] not in ('thermia', 'ivt', 'nibe'):
             errors.append(f"Märke: okänt värde {data['brand']!r}")
         else:
             if data['brand'] != config.get('brand'):

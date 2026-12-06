@@ -87,7 +87,7 @@
                 <span class="badge status-pill" id="status-radiator-pump">
                     <i class="fas fa-sun me-1"></i>Radiatorpump: <span id="status-rad-text">--</span>
                 </span>
-                {% if brand in ('ivt', 'ivt_rego1000') %}
+                {% if brand == 'ivt' %}
                 <span class="badge status-pill" id="status-vvb-pump">
                     <i class="fas fa-hot-tub me-1"></i>VVB-pump: <span id="status-vvb-text">--</span>
                 </span>
@@ -602,8 +602,7 @@
                                 <label for="setting-brand" class="form-label">Märke</label>
                                 <select class="form-select" id="setting-brand">
                                     <option value="thermia">Thermia</option>
-                                    <option value="ivt">IVT (Rego 600/637)</option>
-                                    <option value="ivt_rego1000">IVT (Rego 1000)</option>
+                                    <option value="ivt">IVT</option>
                                     <option value="nibe">NIBE</option>
                                 </select>
                                 <div class="form-text"><span class="badge bg-warning text-dark">Omstart krävs</span> Ändring kräver omstart av alla tjänster</div>

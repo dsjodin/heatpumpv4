@@ -1,4 +1,4 @@
-# Live system schema for IVT Rego 1000
+# Live system schema for IVT Rego 1000 controller
 # See providers/thermia/schema.yaml for the format.
 viewbox: [800, 450]
 

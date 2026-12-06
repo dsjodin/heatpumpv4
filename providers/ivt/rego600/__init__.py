@@ -1,0 +1,37 @@
+"""IVT Rego 600/637 controller (Husdata C00.pdf)"""
+
+from .registers import IVT_REGISTERS
+from .alarms import IVT_ALARM_CODES
+
+CONTROLLER = {
+    'display_name': 'IVT Greenline',
+    'registers': IVT_REGISTERS,
+    'alarm_codes': IVT_ALARM_CODES,
+    'alarm_register': 'BA91',
+    'runtime_registers': {
+        'compressor_heating': '6C55',
+        'compressor_hotwater': '6C56',
+        'aux_heating': '6C58',
+        'aux_hotwater': '6C59'
+    },
+    'energy_registers': {},
+    'aux_heat': {
+        'type': 'steps',
+        'percentage_register': '3104',
+        'step1_register': '1A02',
+        'step1_power_kw': 3,
+        'step2_register': '1A03',
+        'step2_power_kw': 6,
+        'max_power_kw': 9,
+        'description': 'Auxiliary electrical heater with 2 steps (3kW + 6kW)'
+    },
+    'hot_water_registers': {
+        'hot_water_top': '0009',     # Internal tank
+        'warm_water_2_mid': '000A'   # External tank (if installed)
+    },
+    'holiday_register': '2210',
+    'summer_register': '020A',
+    'extra_hot_water_register': '7209',
+    'alarm_reset_register': '12F2',
+    'heating_circuit_2_registers': {},
+}

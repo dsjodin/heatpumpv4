@@ -5,7 +5,7 @@ LW = Ground source Liquid/Water pump
 AW pump = Air/Water pumps, EW pump = Exhaust Air pumps
 """
 
-IVT_REGO1000_REGISTERS = {
+IVT_REGISTERS = {
     # Temperatures
     "0002": {
         "name": "radiator_forward",

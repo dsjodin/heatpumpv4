@@ -3,9 +3,13 @@
 # This file configures the heat pump monitoring system.
 # Register definitions are in providers/<brand>/registers.py
 
-# Select your heat pump brand: 'thermia', 'ivt' (Rego 600/637), 'ivt_rego1000' or 'nibe'
+# Select your heat pump brand: 'thermia', 'ivt', or 'nibe'
 # New brands are auto-discovered from the providers/ directory
 brand: thermia
+
+# Controller variant (only used by brands with several register lists)
+# IVT: 'rego600' (Rego 600/637, default) or 'rego1000' (Rego 1000 / Bosch Pro Control 500)
+# controller: rego1000
 
 # Data Collection Settings
 # ------------------------

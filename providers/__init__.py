@@ -87,7 +87,7 @@ def _discover_providers() -> Dict[str, Type[HeatPumpProvider]]:
     return _provider_cache
 
 
-def get_provider(brand: str) -> HeatPumpProvider:
+def get_provider(brand: str, controller: Optional[str] = None) -> HeatPumpProvider:
     """
     Factory function to get the appropriate provider for a brand.
 
@@ -95,6 +95,7 @@ def get_provider(brand: str) -> HeatPumpProvider:
 
     Args:
         brand: Brand name (e.g., 'thermia', 'ivt', 'nibe')
+        controller: Optional controller variant (e.g., 'rego1000' for IVT)
 
     Returns:
         Provider instance for the specified brand
@@ -118,7 +119,7 @@ def get_provider(brand: str) -> HeatPumpProvider:
         )
 
     provider_class = providers[brand]
-    return provider_class()
+    return provider_class(controller)
 
 
 def get_supported_brands() -> List[str]:
