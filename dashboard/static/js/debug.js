@@ -60,7 +60,7 @@ function isDeviating(r) {
     return (r.defined && r.raw === null && debugData && !debugData.h66_error) || (!r.defined && r.raw !== null);
 }
 
-function fmt(v) {
+function fmtDebug(v) {
     if (v === null || v === undefined) return '<span class="text-muted">-</span>';
     if (typeof v === 'number' && !Number.isInteger(v)) return v.toFixed(1);
     return escapeHtml(v);
@@ -114,11 +114,11 @@ function renderDebugTable(rows) {
                     ${r.label ? `<strong>${escapeHtml(r.label)}</strong> ` : ''}${r.name ? `<code>${escapeHtml(r.name)}</code>` : ''}${badge}
                     ${r.description ? `<div class="text-muted" style="font-size: 0.75rem">${escapeHtml(r.description)}</div>` : ''}
                 </td>
-                <td class="text-end font-monospace">${fmt(r.raw)}</td>
-                <td class="text-end font-monospace fw-bold">${fmt(r.value)}</td>
+                <td class="text-end font-monospace">${fmtDebug(r.raw)}</td>
+                <td class="text-end font-monospace fw-bold">${fmtDebug(r.value)}</td>
                 <td>${escapeHtml(r.unit)}</td>
                 <td>${r.type ? `<span class="badge bg-light text-dark border">${escapeHtml(r.type)}</span>` : ''}</td>
-                <td class="text-end font-monospace">${fmt(r.stored_value)}</td>
+                <td class="text-end font-monospace">${fmtDebug(r.stored_value)}</td>
                 <td class="text-muted text-nowrap">${time}</td>
             </tr>`;
     });

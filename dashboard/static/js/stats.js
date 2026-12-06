@@ -69,7 +69,7 @@ function renderStats(data, group, days) {
     const empty = !data.rows || data.rows.length === 0;
     document.getElementById('stats-empty').classList.toggle('d-none', !empty);
     renderStatsKpis(data.totals, data.previous_totals, days);
-    renderEnergyChart(data.rows || [], group);
+    renderStatsEnergyChart(data.rows || [], group);
     renderSignature(data.signature || { points: [], fit: null });
     renderBrine(data.brine || [], data.year_ago);
     renderStatsTable(data.rows || [], group);
@@ -113,7 +113,7 @@ function renderStatsKpis(totals, previous, days) {
     }).join('');
 }
 
-function renderEnergyChart(rows, group) {
+function renderStatsEnergyChart(rows, group) {
     const chart = statsChart('stats-energy-chart');
     if (!chart) return;
     const labels = rows.map(r => r.label);
