@@ -43,7 +43,8 @@ CONTROLLER = {
         {'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_forward'},
         {'name': 'Varmvatten', 'setpoint': 'warm_water_setpoint', 'actual': 'hot_water_top'},
         {'name': 'Rum', 'setpoint': 'room_temp_setpoint', 'actual': 'indoor_temp'},
-        {'name': 'Värme krets 2', 'setpoint': 'heating_setpoint_2', 'actual': 'radiator_forward_2'},
-        {'name': 'Rum krets 2', 'setpoint': 'room_temp_setpoint_2', 'actual': 'indoor_temp_2'},
+        # Circuit 2 is rarely used: hidden in the chart legend by default
+        {'name': 'Värme krets 2', 'setpoint': 'heating_setpoint_2', 'actual': 'radiator_forward_2', 'hidden': True},
+        {'name': 'Rum krets 2', 'setpoint': 'room_temp_setpoint_2', 'actual': 'indoor_temp_2', 'hidden': True},
     ],
 }
