@@ -13,13 +13,13 @@
 
         <label class="sed-group">Märke
             <select id="sed-brand" class="form-select form-select-sm">
-                {% for b in brands %}<option value="{{ b }}" {% if b == brand %}selected{% endif %}>{{ b }}</option>{% endfor %}
+                {% for o in options %}<option value="{{ o.key }}" {% if o.key == current %}selected{% endif %}>{{ o.label }}</option>{% endfor %}
             </select>
         </label>
 
         <span class="sed-group">
             <select id="sed-copy-from" class="form-select form-select-sm">
-                {% for b in brands %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+                {% for o in options %}<option value="{{ o.key }}">{{ o.label }}</option>{% endfor %}
             </select>
             <button id="sed-copy" class="btn btn-sm btn-outline-secondary">Kopiera från</button>
         </span>

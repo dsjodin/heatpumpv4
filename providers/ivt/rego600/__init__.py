@@ -5,6 +5,7 @@ from .alarms import IVT_ALARM_CODES
 
 CONTROLLER = {
     'display_name': 'IVT Greenline',
+    'controller_name': 'Rego 600/637',
     'registers': IVT_REGISTERS,
     'alarm_codes': IVT_ALARM_CODES,
     'alarm_register': 'BA91',
@@ -34,6 +35,12 @@ CONTROLLER = {
     'extra_hot_water_register': '7209',
     'alarm_reset_register': '12F2',
     'heating_circuit_2_registers': {},
+    'metric_roles': {
+        'hot_gas': 'hot_gas_compressor',
+        'internal_pump': 'pump_heat_circuit',
+    },
+    # BA91 is the last triggered alarm and keeps its value after reset; 1A20 is the active alarm
+    'alarm_code_is_active': False,
     # Rego 600 regulates heating on the radiator return (GT1)
     'setpoint_pairs': [
         {'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_return'},

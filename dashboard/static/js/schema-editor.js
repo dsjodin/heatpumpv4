@@ -46,7 +46,12 @@
         expansion: ['size', 14, 1 / 1.6], label: ['size', 14, 0.5]
     };
 
-    let brand = $('sed-brand').value;
+    let brand = $('sed-brand').value;  // 'brand' or 'brand:controller'
+
+    function apiUrl(kind, key) {
+        const [b, c] = key.split(':');
+        return `/api/${kind}/${b}` + (c ? `?controller=${encodeURIComponent(c)}` : '');
+    }
     let layout = null;
     let sel = null;          // { kind: 'pipe'|'component', idx }
     let latest = {};
@@ -739,7 +744,7 @@
         const from = $('sed-copy-from').value;
         if (!confirm(`Ersätt nuvarande layout med ${from}? (kan ångras)`)) return;
         try {
-            const l = await api(`/api/schema/${from}`);
+            const l = await api(apiUrl('schema', from));
             snapshot();
             layout = normalize(l);
             select(null);
@@ -750,7 +755,7 @@
     });
 
     async function generate(save) {
-        const data = await api(`/api/schema/${brand}`, {
+        const data = await api(apiUrl('schema', brand), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ layout, save })
@@ -763,7 +768,7 @@
         try {
             await generate(true);
             dirty = false;
-            status(`Sparat till providers/${brand}/schema.yaml`);
+            status(`Sparat schema för ${brand}`);
         } catch (e) {
             status(e.message, false);
         }
@@ -818,7 +823,7 @@
     async function loadRegisters() {
         registers = [];
         try {
-            registers = await api(`/api/registers/${brand}`);
+            registers = await api(apiUrl('registers', brand));
         } catch (e) {
             status(e.message, false);
         }
@@ -828,7 +833,10 @@
         try {
             const data = await api('/api/debug/all-metrics');
             latest = {};
-            (data.metrics || []).forEach(m => { latest[m.name] = m.value; });
+            (data.registers || []).forEach(r => {
+                const v = r.value ?? r.stored_value;
+                if (r.name && v !== null && v !== undefined) latest[r.name] = v;
+            });
             if (layout && !drag) render();
         } catch {
             // no InfluxDB: editor still works without live values
@@ -837,7 +845,7 @@
 
     async function load() {
         try {
-            layout = normalize(await api(`/api/schema/${brand}`));
+            layout = normalize(await api(apiUrl('schema', brand)));
             undoStack = [];
             dirty = false;
             sel = null;

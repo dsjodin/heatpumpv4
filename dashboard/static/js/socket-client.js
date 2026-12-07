@@ -220,8 +220,7 @@ function updateStatusPills(data) {
     updatePill('status-radiator-pump', 'status-rad-text', current.radiator_pump_running);
     updatePill('status-aux', 'status-aux-text', current.aux_heater);
 
-    // VVB-pump status (IVT only)
-    updatePill('status-vvb-pump', 'status-vvb-text', current.vvb_pump_running);
+    updatePill('status-internal-pump', 'status-internal-pump-text', current.internal_pump_running);
 
     // Valve status
     const valvePill = document.getElementById('status-valve');
@@ -306,19 +305,8 @@ function updateMonitorPanels(data) {
         setMinMaxAvg('panel-hw', current.hot_water);
     }
 
-    // Hetgas (pressure_tube_temp)
-    if (current.hotgas_temp !== undefined) {
-        setValue('panel-hotgas', current.hotgas_temp, '°C');
-    } else if (current.pressure_tube_temp !== undefined) {
-        setValue('panel-hotgas', current.pressure_tube_temp, '°C');
-    }
-
-    // Integral (degree_minutes)
-    if (current.integral_value !== undefined) {
-        setValue('panel-integral', current.integral_value, '', 0);
-    } else if (current.degree_minutes !== undefined) {
-        setValue('panel-integral', current.degree_minutes, '', 0);
-    }
+    setValue('panel-hotgas', current.hotgas_temp, '°C');
+    setValue('panel-integral', current.degree_minutes, '', 0);
 
     // Performance panel
     setValue('panel-power', current.power, ' W', 0);
@@ -563,6 +551,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ==================== Settings Functions ====================
 
+let brandOptions = [];
+
+// Show the controller select only for brands with several controllers
+function updateControllerSelect(selected) {
+    const brand = document.getElementById('setting-brand').value;
+    const option = brandOptions.find(o => o.brand === brand);
+    const controllers = option ? option.controllers : [];
+    const select = document.getElementById('setting-controller');
+    select.innerHTML = controllers.map(c => `<option value="${c.id}">${c.display_name}</option>`).join('');
+    if (controllers.some(c => c.id === selected)) select.value = selected;
+    document.getElementById('setting-controller-group').classList.toggle('d-none', !controllers.length);
+}
+
 async function loadSettings() {
     try {
         const response = await fetch('/api/settings');
@@ -570,7 +571,9 @@ async function loadSettings() {
         const settings = await response.json();
 
         // Populate form fields
+        brandOptions = settings.brand_options || [];
         document.getElementById('setting-brand').value = settings.brand || 'thermia';
+        updateControllerSelect(settings.controller);
         document.getElementById('setting-flow-factor').value = settings.cop_flow_factor || 2.7;
         document.getElementById('setting-hw-min-cycle').value = settings.hw_min_cycle_minutes || 2;
         document.getElementById('setting-electricity-price').value = settings.electricity_price ?? 2.0;
@@ -614,6 +617,8 @@ function updatePriceModeFields() {
 document.addEventListener('DOMContentLoaded', () => {
     const mode = document.getElementById('setting-price-mode');
     if (mode) mode.addEventListener('change', updatePriceModeFields);
+    const brand = document.getElementById('setting-brand');
+    if (brand) brand.addEventListener('change', () => updateControllerSelect(document.getElementById('setting-controller').value));
 });
 
 async function saveSettings() {
@@ -625,6 +630,7 @@ async function saveSettings() {
     try {
         const payload = {
             brand: document.getElementById('setting-brand').value,
+            controller: document.getElementById('setting-controller').value || null,
             cop_flow_factor: parseFloat(document.getElementById('setting-flow-factor').value),
             hw_min_cycle_minutes: parseInt(document.getElementById('setting-hw-min-cycle').value),
             electricity_price: parseFloat(document.getElementById('setting-electricity-price').value),

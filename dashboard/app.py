@@ -36,7 +36,7 @@ from flask_socketio import SocketIO, emit
 # Add parent directory to path for provider imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from providers import get_provider, get_supported_brands
+from providers import get_provider, get_supported_brands, get_provider_options
 from data_query import HeatPumpDataQuery, load_config, CONFIG_PATH
 from pricing import SpotPrices, price_config, local_tz, AREAS
 from daily_stats import DailyStats
@@ -107,6 +107,15 @@ def validate_time_range(value):
 
 # ==================== HTTP Routes ====================
 
+def provider_features():
+    """Template flags for parts of the UI that only some providers have"""
+    roles = provider.get_metric_roles()
+    return {
+        'has_integral': roles.get('degree_minutes') is not None,
+        'has_internal_pump': roles.get('internal_pump') is not None,
+    }
+
+
 @app.route('/')
 def index():
     """Serve main dashboard page"""
@@ -115,7 +124,9 @@ def index():
                          brand_name=provider.get_display_name(),
                          dashboard_title=provider.get_dashboard_title(),
                          schema=provider.get_schema_layout(),
-                         setpoint_pairs=provider.get_setpoint_pairs())
+                         setpoint_pairs=provider.get_setpoint_pairs(),
+                         features=provider_features(),
+                         brand_options=get_provider_options())
 
 def clean_nan_values(obj):
     """
@@ -268,6 +279,8 @@ def get_settings():
 
     return jsonify({
         'brand': config.get('brand', 'thermia'),
+        'controller': config.get('controller'),
+        'brand_options': get_provider_options(),
         'cop_flow_factor': config.get('cop', {}).get('flow_factor', 2.7),
         'hw_min_cycle_minutes': config.get('hot_water', {}).get('min_cycle_minutes', 2),
         'collection_interval': config.get('collection', {}).get('interval_seconds', 30),
@@ -310,12 +323,23 @@ def save_settings():
         return val
 
     if 'brand' in data:
-        if data['brand'] not in ('thermia', 'ivt', 'nibe'):
-            errors.append(f"Märke: okänt värde {data['brand']!r}")
+        options = {o['brand']: [c['id'] for c in o['controllers']] for o in get_provider_options()}
+        brand = data['brand']
+        controller = data.get('controller') or None
+        if brand not in options:
+            errors.append(f"Märke: okänt värde {brand!r}")
+        elif options[brand] and controller not in options[brand]:
+            errors.append(f"Styrenhet: okänt värde {controller!r}")
         else:
-            if data['brand'] != config.get('brand'):
+            if not options[brand]:
+                controller = None
+            if brand != config.get('brand') or controller != config.get('controller'):
                 needs_restart += ['collector', 'dashboard']
-            config['brand'] = data['brand']
+            config['brand'] = brand
+            if controller:
+                config['controller'] = controller
+            else:
+                config.pop('controller', None)
 
     if 'cop_flow_factor' in data:
         val = number('cop_flow_factor', float, 1.0, 5.0, 'Flödesfaktor')
@@ -488,16 +512,36 @@ def schema_to_yaml(layout):
 
 
 def _schema_provider(brand):
+    """Provider for brand and the ?controller= query param (default: active controller for the active brand)"""
     if brand not in get_supported_brands():
         return None
-    return provider if brand == provider.get_brand_name() else get_provider(brand)
+    controller = request.args.get('controller')
+    if brand == provider.get_brand_name() and controller in (None, provider.controller):
+        return provider
+    try:
+        return get_provider(brand, controller)
+    except ValueError:
+        return None
+
+
+def _schema_options():
+    """Editor choices: brand, or brand:controller for brands with several controllers"""
+    options = []
+    for o in get_provider_options():
+        if o['controllers']:
+            options += [{'key': f"{o['brand']}:{c['id']}", 'label': f"{o['brand']} {c['display_name']}"}
+                        for c in o['controllers']]
+        else:
+            options.append({'key': o['brand'], 'label': o['brand']})
+    return options
 
 
 @app.route('/schema-editor')
 def schema_editor():
-    return render_template('schema_editor.html',
-                           brand=provider.get_brand_name(),
-                           brands=get_supported_brands())
+    current = provider.get_brand_name()
+    if provider.get_controllers():
+        current += f':{provider.controller}'
+    return render_template('schema_editor.html', current=current, options=_schema_options())
 
 
 @app.route('/api/schema/<brand>')
@@ -522,7 +566,7 @@ def get_registers(brand):
 def save_schema(brand):
     p = _schema_provider(brand)
     if p is None:
-        return jsonify({'success': False, 'message': f'Okänt märke: {brand}'}), 404
+        return jsonify({'success': False, 'message': f'Okänt märke/styrenhet: {brand}'}), 404
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({'success': False, 'message': 'Ogiltig JSON'}), 400
@@ -691,7 +735,7 @@ def fetch_all_data_batch(time_range):
     # Batch metrics (also reused for runtime, energy, alarms and events)
     all_metrics = [
         'outdoor_temp', 'indoor_temp', 'radiator_forward', 'radiator_return',
-        'heat_carrier_forward', 'heat_carrier_return',  # IVT alternative for radiator temps
+        'heat_carrier_forward', 'heat_carrier_return',
         'hot_water_top', 'brine_in_evaporator', 'brine_out_condenser',
         'compressor_status', 'power_consumption', 'additional_heat_percent',
         'switch_valve_status', 'brine_pump_status', 'radiator_pump_status',
@@ -701,11 +745,10 @@ def fetch_all_data_batch(time_range):
     # Temperature, COP and performance charts need aligned timestamps: InfluxDB-side pivot
     viz_metrics = [
         'outdoor_temp', 'indoor_temp', 'radiator_forward', 'radiator_return',
-        'heat_carrier_forward', 'heat_carrier_return',  # IVT alternative for radiator temps
+        'heat_carrier_forward', 'heat_carrier_return',
         'hot_water_top', 'brine_in_evaporator', 'brine_out_condenser',
         'compressor_status', 'power_consumption', 'switch_valve_status',
-        'pressure_tube_temp', 'hot_gas_compressor',  # Hetgas: Thermia uses pressure_tube_temp, IVT uses hot_gas_compressor
-        'degree_minutes'  # Integral for Thermia
+        'hot_gas', 'degree_minutes'
     ]
     viz_metrics += [m for m in SETPOINT_METRICS if m not in viz_metrics]
     viz_aggregation = data_query._get_cop_aggregation_window(time_range)
@@ -884,10 +927,9 @@ def get_temperature_data_from_pivot(df_pivot):
         # Extract each metric with same timestamp index
         metrics = [
             'outdoor_temp', 'indoor_temp', 'radiator_forward',
-            'radiator_return', 'heat_carrier_forward', 'heat_carrier_return',  # IVT alternative
+            'radiator_return', 'heat_carrier_forward', 'heat_carrier_return',
             'hot_water_top', 'brine_in_evaporator', 'brine_out_condenser',
-            'pressure_tube_temp', 'hot_gas_compressor',  # Hetgas: Thermia or IVT
-            'degree_minutes'  # Integral for Thermia
+            'hot_gas', 'degree_minutes'
         ]
         metrics += [m for m in SETPOINT_METRICS if m not in metrics]
 
@@ -1302,21 +1344,18 @@ def get_status_data_fully_cached(cached_cop_df, cached_min_max, cached_latest_va
         def get_value(metric_name):
             return _get_value_with_minmax(metric_name, current_metrics, min_max)
 
-        # Get Hetgas temperature - Thermia uses pressure_tube_temp, IVT uses hot_gas_compressor
-        hotgas_temp = None
-        if current_metrics.get('pressure_tube_temp', {}).get('value') is not None:
-            hotgas_temp = round(current_metrics.get('pressure_tube_temp', {}).get('value'), 1)
-        elif current_metrics.get('hot_gas_compressor', {}).get('value') is not None:
-            hotgas_temp = round(current_metrics.get('hot_gas_compressor', {}).get('value'), 1)
+        # Metric names are roles (see HeatPumpProvider.get_metric_roles); data_query aliases them
+        def raw(role):
+            return current_metrics.get(role, {}).get('value')
+
+        hotgas_temp = round(raw('hot_gas'), 1) if raw('hot_gas') is not None else None
 
         # Time of the newest sample, so the client can tell live data from a stopped collector
         times = [m['time'] for m in current_metrics.values() if m.get('time') is not None]
         data_time = max(times) if times else data_query.get_last_data_time()
 
         # Get Integral (degree_minutes) value
-        degree_minutes = None
-        if current_metrics.get('degree_minutes', {}).get('value') is not None:
-            degree_minutes = round(current_metrics.get('degree_minutes', {}).get('value'), 0)
+        degree_minutes = round(raw('degree_minutes'), 0) if raw('degree_minutes') is not None else None
 
         status = {
             'alarm': {
@@ -1331,19 +1370,18 @@ def get_status_data_fully_cached(cached_cop_df, cached_min_max, cached_latest_va
                 'hot_water': get_value('hot_water_top'),
                 'brine_in': get_value('brine_in_evaporator'),
                 'brine_out': get_value('brine_out_condenser'),
-                # IVT uses heat_carrier_forward/return, Thermia uses radiator_forward/return
-                'radiator_forward': get_value('heat_carrier_forward') if get_value('heat_carrier_forward').get('current') is not None else get_value('radiator_forward'),
-                'radiator_return': get_value('heat_carrier_return') if get_value('heat_carrier_return').get('current') is not None else get_value('radiator_return'),
-                'power': round(current_metrics.get('power_consumption', {}).get('value', 0), 0) if current_metrics.get('power_consumption', {}).get('value') is not None else None,
-                'compressor_running': bool(current_metrics.get('compressor_status', {}).get('value', 0)),
-                'brine_pump_running': bool(current_metrics.get('brine_pump_status', {}).get('value', 0)),
-                'radiator_pump_running': bool(current_metrics.get('radiator_pump_status', {}).get('value', 0)),
-                'vvb_pump_running': bool(current_metrics.get('pump_heat_circuit', {}).get('value', 0)),  # IVT only
-                'switch_valve_status': int(current_metrics.get('switch_valve_status', {}).get('value', 0)) if current_metrics.get('switch_valve_status', {}).get('value') is not None else 0,
-                'aux_heater': current_metrics.get('additional_heat_percent', {}).get('value', 0) > 0 if current_metrics.get('additional_heat_percent', {}).get('value') is not None else False,
+                'radiator_forward': get_value('radiator_forward'),
+                'radiator_return': get_value('radiator_return'),
+                'power': round(raw('power_consumption'), 0) if raw('power_consumption') is not None else None,
+                'compressor_running': bool(raw('compressor_status') or 0),
+                'brine_pump_running': bool(raw('brine_pump_status') or 0),
+                'radiator_pump_running': bool(raw('radiator_pump_status') or 0),
+                'internal_pump_running': bool(raw('internal_pump') or 0),
+                'switch_valve_status': int(raw('switch_valve_status') or 0),
+                'aux_heater': (raw('additional_heat_percent') or 0) > 0,
                 'current_cop': current_cop,
-                'hotgas_temp': hotgas_temp,  # Hetgas temperature (pressure_tube_temp or hot_gas_temp)
-                'degree_minutes': degree_minutes  # Integral value
+                'hotgas_temp': hotgas_temp,
+                'degree_minutes': degree_minutes
             },
             'latest': {name: m.get('value') for name, m in current_metrics.items()},
             'data_time': data_time.isoformat() if data_time is not None else None,

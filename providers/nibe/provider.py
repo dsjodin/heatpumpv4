@@ -188,6 +188,16 @@ class NIBEProvider(HeatPumpProvider):
     # NIBE-SPECIFIC HELPER METHODS
     # =========================================================================
 
+    def get_metric_role_overrides(self) -> Dict[str, Optional[str]]:
+        return {
+            'hot_water_top': 'warm_water_top',
+            'hot_gas': 'hot_gas_temp',
+            'degree_minutes': 'degree_minutes_compressor',
+            'radiator_forward': 'heat_carrier_forward',
+            'alarm_status': None,
+            'power_consumption': None,
+        }
+
     def get_primary_sensors(self) -> Dict[str, str]:
         """
         Return mapping of primary sensor roles to register names.

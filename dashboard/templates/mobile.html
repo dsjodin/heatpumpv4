@@ -424,7 +424,7 @@
                     <i class="fas fa-sync"></i> KB-pump
                 </span>
                 <span class="status-badge off" id="badge-radiator-pump">
-                    <i class="fas fa-sync"></i> VV-pump
+                    <i class="fas fa-sync"></i> Radiatorpump
                 </span>
                 <span class="status-badge off" id="badge-aux">
                     <i class="fas fa-fire"></i> Tillsats
@@ -583,7 +583,8 @@
             if (data.status.alarm && data.status.alarm.is_active) {
                 alarmBanner.classList.add('active');
                 document.getElementById('alarm-description').textContent =
-                    `Larmkod ${data.status.alarm.code || 'N/A'}: ${data.status.alarm.description || 'Okand'}`;
+                    (data.status.alarm.code != null ? `Larmkod ${data.status.alarm.code}: ` : '') +
+                    (data.status.alarm.description || 'Okänt larm');
             } else {
                 alarmBanner.classList.remove('active');
             }

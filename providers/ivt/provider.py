@@ -63,6 +63,16 @@ class IVTProvider(HeatPumpProvider):
     def get_setpoint_pairs(self) -> List[Dict[str, str]]:
         return self._ctrl['setpoint_pairs']
 
+    def get_metric_role_overrides(self) -> Dict[str, Optional[str]]:
+        return self._ctrl['metric_roles']
+
+    def alarm_code_is_active(self) -> bool:
+        return self._ctrl['alarm_code_is_active']
+
+    @classmethod
+    def get_controllers(cls) -> Dict[str, str]:
+        return {k: v['controller_name'] for k, v in CONTROLLERS.items()}
+
     def get_schema_path(self) -> Path:
         return Path(__file__).parent / self.controller / 'schema.yaml'
 

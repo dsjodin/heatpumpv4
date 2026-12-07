@@ -326,6 +326,32 @@ Varje register **måste** ha ett `type` fält för korrekt datahantering:
 | `setting` | Inställningar | Nej |
 | `current` | Ström (A) | Nej |
 
+### Metrikroller (get_metric_roles)
+
+Livevy, grafer, mobilvy och dygnsstatistik läser metriker via **roller** och inte via
+märkesspecifika namn. Providern talar om vilket av sina metriknamn som spelar vilken roll
+(`None` = finns inte). Standard finns i `HeatPumpProvider.DEFAULT_METRIC_ROLES`, och providern
+anger bara avvikelser i `get_metric_role_overrides()`:
+
+| Roll | Thermia | IVT Rego 600 | IVT Rego 1000 | NIBE |
+|------|---------|--------------|---------------|------|
+| `hot_water_top` | hot_water_top | hot_water_top | hot_water_top | warm_water_top |
+| `radiator_forward` | radiator_forward | radiator_forward (GT4) | radiator_forward (T1) | heat_carrier_forward |
+| `radiator_return` | radiator_return | radiator_return (GT1) | heat_carrier_return (T9) | radiator_return |
+| `hot_gas` | pressure_tube_temp | hot_gas_compressor | hot_gas_compressor | hot_gas_temp |
+| `degree_minutes` | degree_minutes | - | - | degree_minutes_compressor |
+| `internal_pump` | - | pump_heat_circuit | pump_heat_circuit | - |
+| `alarm_code` | alarm_code | alarm_code (BA91, senast utlösta) | - | alarm_code |
+
+`HeatPumpDataQuery` översätter roll till metrik i frågorna och lägger tillbaka resultatet under
+rollnamnet. Andra namn går igenom oförändrade. Delar av gränssnittet som bara vissa providers
+har (Integral-kortet, pillret Intern pump) visas utifrån rollerna.
+
+`alarm_code_is_active()` anger om larmkoden är det aktiva larmet (standard) eller det senast
+utlösta (IVT Rego 600). I det senare fallet avgör bara `alarm_status` om larm är aktivt.
+
+En rollnyckel får inte vara samma som ett annat råmetriknamn hos samma provider.
+
 ### Live systemschema (schema.yaml)
 
 Live-vyn ritas som SVG från `providers/<brand>/schema.yaml`. Inga bilder behövs:
@@ -402,9 +428,11 @@ Villkor (`active`, `flow`) kan vara:
    docker-compose down
    ```
 
-2. Ändra `brand` i `config.yaml`:
+2. Ändra `brand` (och för IVT `controller`) i `config.yaml`, eller välj märke och styrenhet
+   under Inställningar i dashboarden:
    ```yaml
-   brand: ivt  # eller 'thermia'
+   brand: ivt  # eller 'thermia', 'nibe'
+   controller: rego1000  # endast IVT: 'rego600' (standard) eller 'rego1000'
    ```
 
 3. Starta services:

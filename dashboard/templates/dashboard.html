@@ -90,9 +90,9 @@
                 <span class="badge status-pill" id="status-radiator-pump">
                     <i class="fas fa-sun me-1"></i>Radiatorpump: <span id="status-rad-text">--</span>
                 </span>
-                {% if brand == 'ivt' %}
-                <span class="badge status-pill" id="status-vvb-pump">
-                    <i class="fas fa-hot-tub me-1"></i>VVB-pump: <span id="status-vvb-text">--</span>
+                {% if features.has_internal_pump %}
+                <span class="badge status-pill" id="status-internal-pump">
+                    <i class="fas fa-rotate me-1"></i>Intern pump: <span id="status-internal-pump-text">--</span>
                 </span>
                 {% endif %}
                 <span class="badge status-pill" id="status-valve">
@@ -157,7 +157,7 @@
                                 <div class="metric-value" id="panel-hotgas">--°C</div>
                             </div>
                         </div>
-                        {% if brand == 'thermia' %}
+                        {% if features.has_integral %}
                         <div class="col-6 col-md-3">
                             <div class="metric-card metric-integral">
                                 <div class="metric-label"><i class="fas fa-calculator"></i> Integral</div>
@@ -422,12 +422,12 @@
                                     </label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input series-toggle" type="checkbox" id="series-hotgas" data-series="pressure_tube_temp">
+                                    <input class="form-check-input series-toggle" type="checkbox" id="series-hotgas" data-series="hot_gas">
                                     <label class="form-check-label small" for="series-hotgas">
                                         <span class="legend-color" style="background: #2c3e50;"></span> Hetgas
                                     </label>
                                 </div>
-                                {% if brand == 'thermia' %}
+                                {% if features.has_integral %}
                                 <div class="form-check">
                                     <input class="form-check-input series-toggle" type="checkbox" id="series-integral" data-series="degree_minutes">
                                     <label class="form-check-label small" for="series-integral">
@@ -606,11 +606,14 @@
                             <div class="mb-3">
                                 <label for="setting-brand" class="form-label">Märke</label>
                                 <select class="form-select" id="setting-brand">
-                                    <option value="thermia">Thermia</option>
-                                    <option value="ivt">IVT</option>
-                                    <option value="nibe">NIBE</option>
+                                    {% for o in brand_options %}<option value="{{ o.brand }}">{{ o.display_name }}</option>{% endfor %}
                                 </select>
                                 <div class="form-text"><span class="badge bg-warning text-dark">Omstart krävs</span> Ändring kräver omstart av alla tjänster</div>
+                            </div>
+                            <div class="mb-3 d-none" id="setting-controller-group">
+                                <label for="setting-controller" class="form-label">Styrenhet</label>
+                                <select class="form-select" id="setting-controller"></select>
+                                <div class="form-text">Styrenheten bestämmer registerlistan (Husdata H66)</div>
                             </div>
                         </div>
                     </div>

@@ -323,6 +323,47 @@ class HeatPumpProvider(ABC):
         """
         return []
 
+    # Roles the dashboard reads; a provider maps each to its own metric name (None = not present)
+    DEFAULT_METRIC_ROLES = {
+        'outdoor_temp': 'outdoor_temp',
+        'indoor_temp': 'indoor_temp',
+        'hot_water_top': 'hot_water_top',
+        'brine_in_evaporator': 'brine_in_evaporator',
+        'brine_out_condenser': 'brine_out_condenser',
+        'radiator_forward': 'radiator_forward',
+        'radiator_return': 'radiator_return',
+        'heat_carrier_forward': 'heat_carrier_forward',
+        'heat_carrier_return': 'heat_carrier_return',
+        'hot_gas': None,
+        'degree_minutes': None,
+        'power_consumption': 'power_consumption',
+        'additional_heat_percent': 'additional_heat_percent',
+        'compressor_status': 'compressor_status',
+        'brine_pump_status': 'brine_pump_status',
+        'radiator_pump_status': 'radiator_pump_status',
+        'switch_valve_status': 'switch_valve_status',
+        'alarm_status': 'alarm_status',
+        'alarm_code': 'alarm_code',
+        'internal_pump': None,
+    }
+
+    def get_metric_role_overrides(self) -> Dict[str, Optional[str]]:
+        """Brand-specific deviations from DEFAULT_METRIC_ROLES."""
+        return {}
+
+    def get_metric_roles(self) -> Dict[str, Optional[str]]:
+        """Return {role: metric name or None} for the roles the dashboard reads."""
+        return {**self.DEFAULT_METRIC_ROLES, **self.get_metric_role_overrides()}
+
+    def alarm_code_is_active(self) -> bool:
+        """True if alarm_code holds the active alarm (False: last triggered alarm, kept after reset)."""
+        return True
+
+    @classmethod
+    def get_controllers(cls) -> Dict[str, str]:
+        """Return {controller id: display name} for brands with several controllers."""
+        return {}
+
     def supports_write(self) -> bool:
         """Does this provider support writing to registers?"""
         return False

@@ -76,7 +76,7 @@ class HeatPumpDataQuery:
             from providers.thermia.provider import ThermiaProvider
             self.provider = ThermiaProvider()
         self.alarm_codes = self.provider.get_alarm_codes()
-        self.alarm_register_id = self.provider.get_alarm_register_id()
+        self.roles = self.provider.get_metric_roles()
         logger.info(f"Data query initialized for {self.provider.get_display_name()}")
 
     @property
@@ -118,6 +118,32 @@ class HeatPumpDataQuery:
         else:
             return "5m"  # Default
     
+    # Callers ask for role names (see HeatPumpProvider.get_metric_roles); other names pass through.
+    # A role mapped to None is not present for this provider and is dropped from queries.
+    def _to_metrics(self, names: List[str]) -> List[str]:
+        out = []
+        for n in names:
+            m = self.roles.get(n, n)
+            if m and m not in out:
+                out.append(m)
+        return out
+
+    def _role_aliases(self, names: Optional[List[str]] = None) -> Dict[str, List[str]]:
+        """{metric: [roles]} for roles (requested or all) whose metric has another name"""
+        aliases = {}
+        for role in (names if names is not None else self.roles):
+            m = self.roles.get(role)
+            if m and m != role:
+                aliases.setdefault(m, []).append(role)
+        return aliases
+
+    def _alias_dict(self, d: Dict[str, Any], names: Optional[List[str]] = None) -> Dict[str, Any]:
+        for m, roles in self._role_aliases(names).items():
+            if m in d:
+                for role in roles:
+                    d[role] = d[m]
+        return d
+
     @staticmethod
     def _range(time_range: str, start: Optional[str], stop: Optional[str]) -> str:
         """Flux range() arguments: relative time_range, or absolute RFC3339 start/stop"""
@@ -139,6 +165,8 @@ class HeatPumpDataQuery:
             aggregation_window: Specifikt aggregeringsfönster (None = automatisk)
         """
         try:
+            requested = metric_names
+            metric_names = self._to_metrics(metric_names)
             # Get status fields from provider (brand-aware)
             # Status fields should use 'last' aggregation, not 'mean'
             # (averaging 0/1 values gives meaningless fractional results)
@@ -179,9 +207,16 @@ class HeatPumpDataQuery:
 
             logger.debug(f"Querying metrics with {aggregation_window} aggregation for {time_range}")
 
-            if results:
-                return pd.concat(results, ignore_index=True)
-            return pd.DataFrame()
+            if not results:
+                return pd.DataFrame()
+            df = pd.concat(results, ignore_index=True)
+            # Role rows are copies of the metric rows under the role name
+            copies = []
+            for m, roles in self._role_aliases(requested).items():
+                rows = df[df['name'] == m]
+                for role in roles:
+                    copies.append(rows.assign(name=role))
+            return pd.concat([df] + copies, ignore_index=True) if copies else df
 
         except Exception as e:
             logger.error(f"Error querying metrics: {e}")
@@ -208,6 +243,8 @@ class HeatPumpDataQuery:
         """
         try:
             start_time = time.time()
+            requested = metric_names
+            metric_names = self._to_metrics(metric_names)
 
             # Get status fields from provider (brand-aware)
             status_fields = set(self.provider.get_status_field_names())
@@ -294,6 +331,10 @@ class HeatPumpDataQuery:
                 # Clean up columns - remove InfluxDB metadata columns we don't need
                 cols_to_drop = ['result', 'table', '_start', '_stop', '_measurement']
                 result = result.drop(columns=[c for c in cols_to_drop if c in result.columns], errors='ignore')
+                for m, roles in self._role_aliases(requested).items():
+                    if m in result.columns:
+                        for role in roles:
+                            result[role] = result[m]
 
                 logger.info(f"query_metrics_wide: {len(result)} rows, {len(result.columns)} columns in {elapsed:.2f}s")
             else:
@@ -337,7 +378,7 @@ class HeatPumpDataQuery:
                         'time': row['_time']
                     }
 
-            return latest
+            return self._alias_dict(latest)
 
         except Exception as e:
             logger.error(f"Error getting latest values: {e}")
@@ -366,7 +407,7 @@ class HeatPumpDataQuery:
         assert stat in ('min', 'max', 'mean')
         name_filter = ''
         if names:
-            name_filter = '|> filter(fn: (r) => ' + ' or '.join(f'r.name == "{n}"' for n in names) + ')'
+            name_filter = '|> filter(fn: (r) => ' + ' or '.join(f'r.name == "{n}"' for n in self._to_metrics(names)) + ')'
         query = f'''
             from(bucket: "{self.bucket}")
                 |> range(start: -{time_range})
@@ -379,7 +420,7 @@ class HeatPumpDataQuery:
             result = self.query_api.query_data_frame(query)
             if isinstance(result, list):
                 result = pd.concat(result, ignore_index=True) if result else pd.DataFrame()
-            return result.set_index('name')['_value'].to_dict() if not result.empty else {}
+            return self._alias_dict(result.set_index('name')['_value'].to_dict(), names) if not result.empty else {}
         except Exception as e:
             logger.error(f"Error getting {stat} values: {e}")
             return {}
@@ -419,22 +460,28 @@ class HeatPumpDataQuery:
                 if not alarm_code_df.empty:
                     alarm_code = int(alarm_code_df.sort_values('_time').iloc[-1]['_value'])
 
-            is_alarm = alarm_status > 0 or alarm_code > 0
+            has_code = self.roles.get('alarm_code') is not None
+            code_active = has_code and self.provider.alarm_code_is_active() and alarm_code > 0
+            is_alarm = alarm_status > 0 or code_active
 
             # Use brand-specific alarm codes
-            alarm_description = self.alarm_codes.get(alarm_code, f"Okänd larmkod: {alarm_code}")
+            if not has_code:
+                alarm_description = 'Larm aktivt (larmkod saknas för denna styrenhet)'
+            else:
+                alarm_description = self.alarm_codes.get(alarm_code, f"Okänd larmkod: {alarm_code}")
 
-            # Get alarm time if active (from the last alarm_code > 0)
+            # Alarm time: last sample > 0 of the register that triggered the alarm
             alarm_time = None
             if is_alarm and 'name' in df.columns:
-                alarm_code_df = df[df['name'] == 'alarm_code']
-                alarm_active = alarm_code_df[alarm_code_df['_value'] > 0]
+                trigger = 'alarm_code' if code_active else 'alarm_status'
+                trigger_df = df[df['name'] == trigger]
+                alarm_active = trigger_df[trigger_df['_value'] > 0]
                 if not alarm_active.empty:
                     alarm_time = alarm_active.sort_values('_time').iloc[-1]['_time']
 
             return {
                 'is_alarm': is_alarm,
-                'alarm_code': alarm_code,
+                'alarm_code': alarm_code if has_code else None,
                 'alarm_description': alarm_description if is_alarm else 'Inget larm',
                 'alarm_time': alarm_time,
                 'alarm_status_raw': alarm_status
@@ -512,9 +559,9 @@ class HeatPumpDataQuery:
                 for ts, val in zip(aux_df.loc[significant, '_time'], aux_df.loc[significant, '_value']):
                     events.append({'time': ts, 'event': f'Tillsattsvärme ändrad till {int(val)}%', 'type': 'warning', 'icon': '🔥'})
 
-            # Alarm code - special handling for alarm descriptions
+            # Alarm code - special handling for alarm descriptions (skipped when it holds the last alarm)
             alarm_df = df[df['name'] == 'alarm_code'].copy()
-            if not alarm_df.empty:
+            if not alarm_df.empty and self.provider.alarm_code_is_active():
                 alarm_df = alarm_df.sort_values('_time')
                 alarm_df['prev_value'] = alarm_df['_value'].shift(1)
 

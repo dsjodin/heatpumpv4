@@ -133,6 +133,20 @@ def get_supported_brands() -> List[str]:
     return sorted(providers.keys())
 
 
+def get_provider_options() -> List[Dict]:
+    """Return [{brand, display_name, controllers: [{id, display_name}]}] for the settings UI."""
+    options = []
+    for brand, cls in sorted(_discover_providers().items()):
+        controllers = cls.get_controllers()
+        options.append({
+            'brand': brand,
+            # The default controller's name is too specific for a brand with several controllers
+            'display_name': brand.upper() if controllers else cls().get_display_name(),
+            'controllers': [{'id': k, 'display_name': v} for k, v in controllers.items()],
+        })
+    return options
+
+
 def is_brand_supported(brand: str) -> bool:
     """
     Check if a brand is supported.
@@ -179,6 +193,7 @@ __all__ = [
     'HeatPumpProvider',
     'get_provider',
     'get_supported_brands',
+    'get_provider_options',
     'is_brand_supported',
     'get_provider_class',
     'reload_providers',
