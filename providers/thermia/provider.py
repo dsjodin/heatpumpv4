@@ -92,6 +92,14 @@ class ThermiaProvider(HeatPumpProvider):
             4: "Endast varmvatten"
         }
 
+    def get_metric_role_overrides(self) -> Dict[str, Optional[str]]:
+        return {
+            'hot_gas': 'pressure_tube_temp',
+            'degree_minutes': 'degree_minutes',
+            'heat_carrier_forward': None,
+            'heat_carrier_return': None,
+        }
+
     def has_cooling(self) -> bool:
         """Thermia supports cooling (if installed)"""
         return True

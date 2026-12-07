@@ -14,19 +14,16 @@ let resizeHandler = null;   // Track resize listener for cleanup
 const COLORS = {
     radiator_forward: '#ff6b6b',
     radiator_return: '#feca57',
-    heat_carrier_forward: '#ff6b6b',  // IVT - same color as radiator_forward
-    heat_carrier_return: '#feca57',   // IVT - same color as radiator_return
     hot_water_top: '#ff9ff3',
     brine_in_evaporator: '#54a0ff',
     brine_out_condenser: '#00d2d3',
     outdoor_temp: '#5f27cd',
-    pressure_tube_temp: '#2c3e50',  // Dark blue for Hetgas (Thermia)
-    hot_gas_compressor: '#2c3e50',  // Dark blue for Hetgas (IVT)
+    hot_gas: '#2c3e50',
     indoor_temp: '#10ac84',
     radiator_forward_2: '#e17055',  // Heating circuit 2 (IVT Rego 1000)
     indoor_temp_2: '#00b894',
     aux_heat: '#e74c3c',  // Electric heater percentage
-    degree_minutes: '#636e72',  // Integral (Thermia only)
+    degree_minutes: '#636e72',
     radiator_delta: '#e67e22',  // Orange for radiator/heat carrier delta
     brine_delta: '#9b59b6',     // Purple for brine/köldbärare delta
     power: '#f39c12',
@@ -40,16 +37,13 @@ const COLORS = {
 const SERIES_NAMES = {
     radiator_forward: 'Fram',
     radiator_return: 'Retur',
-    heat_carrier_forward: 'Fram',  // IVT
-    heat_carrier_return: 'Retur',  // IVT
     hot_water_top: 'Varmvatten',
     brine_in_evaporator: 'KB In',
     brine_out_condenser: 'KB Ut',
     outdoor_temp: 'Ute',
-    pressure_tube_temp: 'Hetgas',  // Thermia
-    hot_gas_compressor: 'Hetgas',  // IVT
+    hot_gas: 'Hetgas',
     indoor_temp: 'Inne',
-    degree_minutes: 'Integral',  // Thermia only
+    degree_minutes: 'Integral',
     radiator_delta: 'Δ Radiator',
     brine_delta: 'Δ Köldbärare',
     power_consumption: 'Effekt',
@@ -153,14 +147,11 @@ function renderTemperatureChart(data) {
     // Get visible series from checkboxes
     const visibleSeries = getVisibleSeries();
 
-    // Get brand from schema container
-    const schemaContainer = document.getElementById('schema-container');
-    const brand = schemaContainer ? schemaContainer.dataset.brand : 'thermia';
-
-    // Temperature series - format as [[timestamp, value], ...] for time axis
-    // For IVT: use heat_carrier_forward/return instead of radiator_forward/return
+    // Temperature series - format as [[timestamp, value], ...] for time axis.
+    // Keys are metric roles: the backend maps them to each provider's own metric names.
     const tempMetrics = [
-        'hot_water_top', 'brine_in_evaporator', 'brine_out_condenser', 'outdoor_temp'
+        'hot_water_top', 'brine_in_evaporator', 'brine_out_condenser', 'outdoor_temp',
+        'radiator_forward', 'radiator_return'
     ];
 
     tempMetrics.forEach(metric => {
@@ -179,46 +170,8 @@ function renderTemperatureChart(data) {
         }
     });
 
-    // Fram (forward) - IVT uses heat_carrier_forward, Thermia uses radiator_forward
-    if (visibleSeries.includes('radiator_forward')) {
-        const forwardData = data.temperature.heat_carrier_forward || data.temperature.radiator_forward;
-        if (forwardData) {
-            const formattedData = timestamps.map((t, i) => [t, forwardData[i]]);
-            series.push({
-                name: 'Fram',
-                type: 'line',
-                data: formattedData,
-                smooth: true,
-                symbol: 'none',
-                yAxisIndex: 0,
-                lineStyle: { width: 2, color: COLORS.radiator_forward },
-                itemStyle: { color: COLORS.radiator_forward }
-            });
-        }
-    }
-
-    // Retur (return) - IVT uses heat_carrier_return, Thermia uses radiator_return
-    if (visibleSeries.includes('radiator_return')) {
-        const returnData = data.temperature.heat_carrier_return || data.temperature.radiator_return;
-        if (returnData) {
-            const formattedData = timestamps.map((t, i) => [t, returnData[i]]);
-            series.push({
-                name: 'Retur',
-                type: 'line',
-                data: formattedData,
-                smooth: true,
-                symbol: 'none',
-                yAxisIndex: 0,
-                lineStyle: { width: 2, color: COLORS.radiator_return },
-                itemStyle: { color: COLORS.radiator_return }
-            });
-        }
-    }
-
-    // Add Hetgas series - Thermia uses pressure_tube_temp, IVT uses hot_gas_compressor
-    // Both map to the same checkbox (pressure_tube_temp)
-    if (visibleSeries.includes('pressure_tube_temp')) {
-        const hetgasData = data.temperature.pressure_tube_temp || data.temperature.hot_gas_compressor;
+    if (visibleSeries.includes('hot_gas')) {
+        const hetgasData = data.temperature.hot_gas;
         if (hetgasData) {
             const formattedData = timestamps.map((t, i) => [t, hetgasData[i]]);
             series.push({
@@ -228,14 +181,14 @@ function renderTemperatureChart(data) {
                 smooth: true,
                 symbol: 'none',
                 yAxisIndex: 0,
-                lineStyle: { width: 2, color: COLORS.pressure_tube_temp, type: 'dashed' },
-                itemStyle: { color: COLORS.pressure_tube_temp }
+                lineStyle: { width: 2, color: COLORS.hot_gas, type: 'dashed' },
+                itemStyle: { color: COLORS.hot_gas }
             });
         }
     }
 
-    // Add Integral (degree_minutes) for Thermia only - uses second Y-axis
-    const hasIntegral = brand === 'thermia' && data.temperature.degree_minutes && visibleSeries.includes('degree_minutes');
+    // Integral (degree_minutes) on the second Y-axis, for providers that have it
+    const hasIntegral = data.temperature.degree_minutes && visibleSeries.includes('degree_minutes');
     if (hasIntegral) {
         const formattedData = timestamps.map((t, i) => [t, data.temperature.degree_minutes[i]]);
         series.push({
@@ -1031,7 +984,7 @@ function updateAnalysStats(data) {
 
     // Runtime
     if (kpi.runtime) {
-        const percent = kpi.runtime.compressor_runtime_percent;
+        const percent = kpi.runtime.compressor_percent;
         const el = document.getElementById('stat-comp-runtime');
         if (el) el.textContent = percent !== undefined ? `${percent.toFixed(1)}%` : '--';
     }

@@ -5,6 +5,7 @@ from .alarms import IVT_ALARM_CODES
 
 CONTROLLER = {
     'display_name': 'IVT Rego 1000',
+    'controller_name': 'Rego 1000',
     'registers': IVT_REGISTERS,
     'alarm_codes': IVT_ALARM_CODES,
     # No alarm code register, only alarm status
@@ -38,6 +39,13 @@ CONTROLLER = {
         'radiator_pump_2_status': '1A21',
         'switch_valve_2_status': '1A08'
     },
+    'metric_roles': {
+        'hot_gas': 'hot_gas_compressor',
+        'radiator_return': 'heat_carrier_return',  # No radiator return sensor, T9 is the closest
+        'alarm_code': None,
+        'internal_pump': 'pump_heat_circuit',
+    },
+    'alarm_code_is_active': True,
     # Rego 1000 regulates heating on the flow temperature (T1)
     'setpoint_pairs': [
         {'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_forward'},
