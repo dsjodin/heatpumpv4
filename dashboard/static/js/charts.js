@@ -65,6 +65,7 @@ function initMainChart() {
     // Clean up previous instance to prevent memory leaks
     if (mainChart) {
         mainChart.off('datazoom');
+        mainChart.off('legendselectchanged');
         mainChart.dispose();
     }
     if (resizeHandler) {
@@ -85,6 +86,13 @@ function initMainChart() {
                 start: option.dataZoom[0].start,
                 end: option.dataZoom[0].end
             };
+        }
+    });
+
+    // Remember which series are shown in the control chart legend
+    mainChart.on('legendselectchanged', (params) => {
+        if (currentChartType === 'control' && window.prefs) {
+            window.prefs.set('controlLegend', params.selected);
         }
     });
 
@@ -514,12 +522,18 @@ function renderControlChart(data) {
     const timestamps = data.temperature.timestamps;
     const series = [];
     const hasData = values => Array.isArray(values) && values.some(v => v !== null && v !== undefined);
+    // Pairs marked hidden (e.g. heating circuit 2) start unselected; a saved legend choice wins
+    const saved = window.prefs ? window.prefs.get('controlLegend', {}) : {};
+    const selected = {};
 
     getSetpointPairs().forEach(pair => {
         const actual = data.temperature[pair.actual];
         const setpoint = data.temperature[pair.setpoint];
         if (!hasData(actual) && !hasData(setpoint)) return;
         const color = COLORS[pair.actual] || '#888';
+        [pair.name, `${pair.name} börvärde`].forEach(name => {
+            selected[name] = name in saved ? saved[name] : !pair.hidden;
+        });
         if (hasData(actual)) {
             series.push({
                 name: pair.name,
@@ -547,7 +561,10 @@ function renderControlChart(data) {
     });
 
     const aux = auxHeatSeries(data);
-    if (aux) series.push(aux);
+    if (aux) {
+        series.push(aux);
+        selected[AUX_SERIES_NAME] = AUX_SERIES_NAME in saved ? saved[AUX_SERIES_NAME] : true;
+    }
 
     const markAreas = buildOverlayMarkAreas(data, timestamps);
     if (series.length > 0 && markAreas.length > 0) {
@@ -579,6 +596,7 @@ function renderControlChart(data) {
         },
         legend: {
             data: series.map(s => s.name),
+            selected: selected,
             bottom: 0,
             type: 'scroll'
         },
