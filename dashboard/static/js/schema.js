@@ -238,17 +238,9 @@
             RENDER[c.type](g, c);
         });
         if (opts.grid) drawGrid(svg, w, h);
-        let opLines = null;
         return {
-            update(latest, operation) {
+            update(latest) {
                 if (latest) local.forEach(fn => fn(latest));
-                if (!operation) return;
-                // Operation status (mode / aux heat / regulation) in the free bottom right corner, like the pump display
-                if (!opLines) {
-                    const g = el('g', { class: 'sch-operation' }, svg);
-                    opLines = [0, 1, 2].map(i => el('text', { x: w - 8, y: h - 38 + i * 15, class: i ? 'sch-op-line' : 'sch-op-mode' }, g));
-                }
-                [operation.mode, operation.aux, operation.regulation].forEach((t, i) => { opLines[i].textContent = t || ''; });
             }
         };
     }

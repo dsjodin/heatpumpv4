@@ -1088,22 +1088,3 @@ body {
         height: 280px;
     }
 }
-
-/* Operation status, like the IVT Rego info screen */
-.operation-line {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.4rem 1.2rem;
-    margin-bottom: 0.4rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.85rem;
-    color: #dfe6e9;
-}
-.operation-line .op-mode { font-weight: 700; letter-spacing: 0.05em; }
-.operation-line[data-mode="LARM"] .op-mode { color: #ff7675; }
-.operation-line[data-mode="VILA"] .op-mode { color: #b2bec3; }
-.operation-line span:empty { display: none; }
-
-.sch-op-mode { font: 700 12px ui-monospace, Menlo, Consolas, monospace; fill: #2d3436; letter-spacing: 0.05em; text-anchor: end; }
-.sch-op-line { font: 11px ui-monospace, Menlo, Consolas, monospace; fill: #636e72; text-anchor: end; }

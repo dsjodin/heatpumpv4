@@ -30,7 +30,7 @@
         function apply(data) {
             if (!data || !data.status) return;
             status = data.status;
-            if (window.updateSchema) window.updateSchema(status.latest, status.operation);
+            if (window.updateSchema) window.updateSchema(status.latest);
             checkStale();
         }
 

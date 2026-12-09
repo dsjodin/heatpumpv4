@@ -124,18 +124,6 @@ async function loadVersionInfo() {
 
 // ==================== Main UI Update Function ====================
 
-// Display-style operation status (like the IVT Rego info screen)
-function updateOperationLine(op) {
-    const line = document.getElementById('operation-line');
-    if (!line) return;
-    line.classList.toggle('d-none', !op);
-    if (!op) return;
-    line.dataset.mode = op.mode;
-    document.getElementById('op-mode').textContent = op.mode;
-    document.getElementById('op-aux').textContent = op.aux;
-    document.getElementById('op-regulation').textContent = op.regulation;
-}
-
 function updateAllUI(data) {
     // Update status bar (visible in both views)
     updateStatusPills(data);
@@ -143,11 +131,9 @@ function updateAllUI(data) {
     // Update Monitor view panels
     updateMonitorPanels(data);
 
-    updateOperationLine(data.status && data.status.operation);
-
     // Update live schema
     if (window.updateSchema && data.status) {
-        window.updateSchema(data.status.latest, data.status.operation);
+        window.updateSchema(data.status.latest);
     }
 
     // Update event log
