@@ -234,7 +234,7 @@ IVT_REGISTERS = {
     "2204": {
         "name": "room_sensor_influence",
         "unit": "°C",
-        "type": "setting",
+        "type": "number",
         "description": "How much room temp should influence heating (if indoor sensor installed) (M1.1.10.1)"
     },
     "0205": {
@@ -282,37 +282,37 @@ IVT_REGISTERS = {
     "B20A": {
         "name": "summer_mode",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "0=Summer mode off (winter mode on), 1=Auto, 2=Summer mode on (M1.10.1.1)"
     },
     "2213": {
         "name": "warm_water_program",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "Warm water program. 0=Comfort, 1=Economy (M2.2)"
     },
     "2216": {
         "name": "warm_water_state",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "Warm water mode for Rego 3.7.0 and later. 0=Comfort, 1=Economy, 2=Super Saver"
     },
     "221C": {
         "name": "warm_water_time_program",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "Warm water scheduler. 0=Always make WW, 1=Program 1, 2=Program 2 (M2.5.1)"
     },
     "2233": {
         "name": "external_control",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "External control input 1 blocks heat pump operation. 1=Activated, 0=Inactivated (Rego 1.12.1+)"
     },
     "2234": {
         "name": "external_control_2",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "External control input 2 blocks heat pump operation. 1=Activated, 0=Inactivated (Rego 1.12.1+)"
     },
     "02F1": {
@@ -324,8 +324,33 @@ IVT_REGISTERS = {
     "22F3": {
         "name": "room_ctrl_dial_range",
         "unit": "",
-        "type": "setting",
+        "type": "number",
         "description": "Offset against target room temp. 6=3 degrees offset, 0=no offset (room controller emulation)"
+    },
+
+    # Custom registers added in H66 (Home > Add custom register, not Writable).
+    # The 0Dxx/2Dxx slot depends on the order they were added. Variable numbers from
+    # esphome-rego1000 v3.14, verified on Rego 3.15.0.
+    "0D02": {
+        "name": "heating_target",
+        "label": "Börvärde värme",
+        "unit": "°C",
+        "type": "temperature",
+        "description": "Custom register 3387 (HEATING_SETPOINT): calculated heating setpoint"
+    },
+    "0D03": {
+        "name": "heating_stop_temp",
+        "label": "Stopptemp värme",
+        "unit": "°C",
+        "type": "temperature",
+        "description": "Custom register 338E (HEATING_STOP): temp where heating stops"
+    },
+    "2D01": {
+        "name": "aux_start_timer",
+        "label": "Tid till tillsats",
+        "unit": "",
+        "type": "number",
+        "description": "Custom register 3ABA (TILLSKOTT_START_TIMER): countdown before additional heat may start, unit unverified"
     },
 
     # Energy counters (Husdata type 5 = kWh, raw value x10)
