@@ -152,16 +152,18 @@ function copyDebugJSON() {
     const original = btn.innerHTML;
     const text = JSON.stringify(debugData, null, 2);
     // navigator.clipboard only exists on https/localhost, the dashboard usually runs on plain http
-    const copy = navigator.clipboard
+    // The textarea must live inside the modal, otherwise Bootstrap's focus trap steals focus and the selection is empty
+    const copy = navigator.clipboard && window.isSecureContext
         ? navigator.clipboard.writeText(text)
         : new Promise((resolve, reject) => {
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
-            document.body.appendChild(ta);
+            (document.getElementById('debugModal') || document.body).appendChild(ta);
+            ta.focus();
             ta.select();
-            const ok = document.execCommand('copy');
+            const ok = ta.selectionEnd - ta.selectionStart === text.length && document.execCommand('copy');
             ta.remove();
             ok ? resolve() : reject(new Error('execCommand copy failed'));
         });

@@ -370,19 +370,19 @@ IVT_REGISTERS = {
     "2F00": {
         "name": "prog_ver_major",
         "unit": "",
-        "type": "setting",
+        "type": "version",
         "description": "Controller version, major"
     },
     "2F01": {
         "name": "prog_ver_minor",
         "unit": "",
-        "type": "setting",
+        "type": "version",
         "description": "Controller version, minor"
     },
     "2F02": {
         "name": "prog_ver_revision",
         "unit": "",
-        "type": "setting",
+        "type": "version",
         "description": "Controller version, revision"
     },
 
