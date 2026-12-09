@@ -355,6 +355,10 @@ class HeatPumpProvider(ABC):
         """Return {role: metric name or None} for the roles the dashboard reads."""
         return {**self.DEFAULT_METRIC_ROLES, **self.get_metric_role_overrides()}
 
+    def get_regulation_line(self) -> Optional[Dict[str, Any]]:
+        """What the controller regulates against, shown as a display-style line (see IVT controllers)."""
+        return None
+
     def alarm_code_is_active(self) -> bool:
         """True if alarm_code holds the active alarm (False: last triggered alarm, kept after reset)."""
         return True

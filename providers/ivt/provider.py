@@ -66,6 +66,9 @@ class IVTProvider(HeatPumpProvider):
     def get_metric_role_overrides(self) -> Dict[str, Optional[str]]:
         return self._ctrl['metric_roles']
 
+    def get_regulation_line(self) -> Optional[Dict[str, Any]]:
+        return self._ctrl['regulation']
+
     def alarm_code_is_active(self) -> bool:
         return self._ctrl['alarm_code_is_active']
 

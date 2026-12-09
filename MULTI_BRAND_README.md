@@ -352,6 +352,19 @@ utlösta (IVT Rego 600). I det senare fallet avgör bara `alarm_status` om larm 
 
 En rollnyckel får inte vara samma som ett annat råmetriknamn hos samma provider.
 
+### Driftstatus (som Info-skärmen på Rego 600)
+
+Statusraden och live-schemat visar driftläge (VÄRMEDRIFT/VARMVATTENDRIFT/VILA/LARM) och
+tillsatsläge (Endast kompressor, Kompressor + tillsats N %), framräknat ur kompressor,
+växelventil och tillsats-%. Providern kan lägga till en regleringsrad via `get_regulation_line()`:
+
+- IVT Rego 600: `Stopptemp Rad` = GT1-börvärde (0107) + kopplingsdiff/2. Diffen (meny 1.4,
+  fabriksvärde 5) går inte att läsa via H66 och ställs vid behov med
+  `operation.heating_switch_diff` i config.yaml. I varmvattendrift visas VV-stopptemp (0208).
+- IVT Rego 1000: `Framledning T1` mot börvärdet (0107), i varmvattendrift T3 mot 0111.
+
+Tillskotts-timern ("El spets om N min", meny 6.2) finns inte som register i H66 och visas inte.
+
 ### Live systemschema (schema.yaml)
 
 Live-vyn ritas som SVG från `providers/<brand>/schema.yaml`. Inga bilder behövs:
