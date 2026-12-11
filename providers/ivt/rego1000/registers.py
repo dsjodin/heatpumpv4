@@ -329,7 +329,7 @@ IVT_REGISTERS = {
     },
 
     # Custom registers added in H66 (Home > Add custom register, not Writable).
-    # The 0Dxx/2Dxx slot depends on the order they were added. Variable numbers from
+    # The 0Dxx slot depends on the order they were added. Variable numbers from
     # esphome-rego1000 v3.14, verified on Rego 3.15.0.
     "0D02": {
         "name": "heating_target",
@@ -344,13 +344,6 @@ IVT_REGISTERS = {
         "unit": "°C",
         "type": "temperature",
         "description": "Custom register 338E (HEATING_STOP): temp where heating stops"
-    },
-    "2D01": {
-        "name": "aux_start_timer",
-        "label": "Tid till tillsats",
-        "unit": "",
-        "type": "number",
-        "description": "Custom register 3ABA (TILLSKOTT_START_TIMER): countdown before additional heat may start, unit unverified"
     },
 
     # Energy counters (Husdata type 5 = kWh, raw value x10)
