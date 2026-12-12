@@ -1361,12 +1361,14 @@ def operation_status(current_metrics, alarm):
             setpoint, actual = raw(reg['setpoint']), raw(reg['actual'])
             if setpoint is not None and actual is not None:
                 if 'stop' in reg:
-                    # Real stop temp from the controller; no start temp available
+                    # Real stop temp (setpoint + diff/2) from the controller; the same diff gives start = setpoint - diff/2
                     stop = raw(reg['stop'])
-                    if compressor and stop is not None:
+                    if stop is None:
+                        regulation = f"{reg['label']} {_deg(actual)} · bör {_deg(setpoint)}"
+                    elif compressor:
                         regulation = f"Stopptemp {reg['label']} {_deg(stop)} · nu {_deg(actual)}"
                     else:
-                        regulation = f"{reg['label']} {_deg(actual)} · bör {_deg(setpoint)}"
+                        regulation = f"Starttemp {reg['label']} {_deg(2 * setpoint - stop)} · nu {_deg(actual)}"
                 else:
                     half = load_config().get('operation', {}).get('heating_switch_diff', reg['switch_diff']) / 2
                     if compressor:
