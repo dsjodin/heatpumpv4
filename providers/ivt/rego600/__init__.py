@@ -39,6 +39,16 @@ CONTROLLER = {
         'hot_gas': 'hot_gas_compressor',
         'internal_pump': 'pump_heat_circuit',
     },
+    # Rego 600 info screen: compressor stops at GT1 setpoint + switch diff/2 (menu 1.4, factory 5 C).
+    # The diff is not readable via H66; config.yaml operation.heating_switch_diff overrides it.
+    'regulation': {
+        'setpoint': 'heating_setpoint',
+        'actual': 'radiator_return',
+        'label': 'Rad',
+        'switch_diff': 5.0,
+        'hot_water_stop': 'warm_water_stop_temp',
+        'hot_water_actual': 'hot_water_top',
+    },
     # BA91 is the last triggered alarm and keeps its value after reset; 1A20 is the active alarm
     'alarm_code_is_active': False,
     # Rego 600 regulates heating on the radiator return (GT1)

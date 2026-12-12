@@ -46,6 +46,16 @@ CONTROLLER = {
         'internal_pump': 'pump_heat_circuit',
     },
     'alarm_code_is_active': True,
+    # Rego 1000 regulates on the flow temperature T1. The stop temp comes from H66 custom register 338E;
+    # without it (or with the compressor off, no start temp register) T1 is shown against its setpoint.
+    'regulation': {
+        'stop': 'heating_stop_temp',
+        'setpoint': 'heating_setpoint',
+        'actual': 'radiator_forward',
+        'label': 'T1',
+        'hot_water_setpoint': 'warm_water_setpoint',
+        'hot_water_actual': 'hot_water_top',
+    },
     # Rego 1000 regulates heating on the flow temperature (T1)
     'setpoint_pairs': [
         {'name': 'Värme', 'setpoint': 'heating_setpoint', 'actual': 'radiator_forward'},

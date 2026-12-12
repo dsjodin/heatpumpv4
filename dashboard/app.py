@@ -1314,6 +1314,71 @@ def get_event_log_cached(cached_events):
         return []
 
 
+def _deg(v):
+    return f"{v:.1f}".replace('.', ',') + '°'
+
+
+def operation_status(current_metrics, alarm):
+    """Display-style lines like the IVT Rego info screen: mode, aux heat and what the controller regulates against.
+    Metric names are roles (see HeatPumpProvider.get_metric_roles)."""
+    def raw(name):
+        return current_metrics.get(name, {}).get('value')
+
+    compressor = bool(raw('compressor_status') or 0)
+    aux = raw('additional_heat_percent') or 0
+    hot_water = bool(raw('switch_valve_status') or 0)
+
+    if alarm.get('is_alarm'):
+        mode = 'LARM'
+    elif compressor or aux > 0:
+        mode = 'VARMVATTENDRIFT' if hot_water else 'VÄRMEDRIFT'
+    else:
+        mode = 'VILA'
+
+    if compressor and aux > 0:
+        aux_text = f'Kompressor + tillsats {aux:.0f} %'
+    elif compressor:
+        aux_text = 'Endast kompressor'
+    elif aux > 0:
+        aux_text = f'Endast tillsats {aux:.0f} %'
+    else:
+        aux_text = ''
+
+    regulation = ''
+    reg = provider.get_regulation_line()
+    if reg and mode != 'LARM':
+        if hot_water and mode != 'VILA':
+            actual = raw(reg['hot_water_actual'])
+            if 'hot_water_stop' in reg:
+                stop = raw(reg['hot_water_stop'])
+                if stop is not None and actual is not None:
+                    regulation = f"Stopptemp VV {_deg(stop)} · nu {_deg(actual)}"
+            else:
+                setpoint = raw(reg['hot_water_setpoint'])
+                if setpoint is not None and actual is not None:
+                    regulation = f"Varmvatten T3 {_deg(actual)} · bör {_deg(setpoint)}"
+        else:
+            setpoint, actual = raw(reg['setpoint']), raw(reg['actual'])
+            if setpoint is not None and actual is not None:
+                if 'stop' in reg:
+                    # Real stop temp (setpoint + diff/2) from the controller; the same diff gives start = setpoint - diff/2
+                    stop = raw(reg['stop'])
+                    if stop is None:
+                        regulation = f"{reg['label']} {_deg(actual)} · bör {_deg(setpoint)}"
+                    elif compressor:
+                        regulation = f"Stopptemp {reg['label']} {_deg(stop)} · nu {_deg(actual)}"
+                    else:
+                        regulation = f"Starttemp {reg['label']} {_deg(2 * setpoint - stop)} · nu {_deg(actual)}"
+                else:
+                    half = load_config().get('operation', {}).get('heating_switch_diff', reg['switch_diff']) / 2
+                    if compressor:
+                        regulation = f"Stopptemp {reg['label']} {_deg(setpoint + half)} · nu {_deg(actual)}"
+                    else:
+                        regulation = f"Starttemp {reg['label']} {_deg(setpoint - half)} · nu {_deg(actual)}"
+
+    return {'mode': mode, 'aux': aux_text, 'regulation': regulation}
+
+
 def get_status_data_fully_cached(cached_cop_df, cached_min_max, cached_latest_values, cached_alarm_status):
     """Get current system status using ALL cached data (no DB queries needed)"""
     try:
@@ -1383,6 +1448,7 @@ def get_status_data_fully_cached(cached_cop_df, cached_min_max, cached_latest_va
                 'hotgas_temp': hotgas_temp,
                 'degree_minutes': degree_minutes
             },
+            'operation': operation_status(current_metrics, alarm),
             'latest': {name: m.get('value') for name, m in current_metrics.items()},
             'data_time': data_time.isoformat() if data_time is not None else None,
             'stale_after_seconds': max(3 * int(load_config().get('collection', {}).get('interval_seconds', 30)), 120),
