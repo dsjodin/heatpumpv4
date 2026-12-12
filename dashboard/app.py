@@ -1347,26 +1347,32 @@ def operation_status(current_metrics, alarm):
     regulation = ''
     reg = provider.get_regulation_line()
     if reg and mode != 'LARM':
-        if reg['type'] == 'stop_temp':
-            if hot_water and mode != 'VILA':
-                stop, actual = raw(reg['hot_water_stop']), raw(reg['hot_water_actual'])
+        if hot_water and mode != 'VILA':
+            actual = raw(reg['hot_water_actual'])
+            if 'hot_water_stop' in reg:
+                stop = raw(reg['hot_water_stop'])
                 if stop is not None and actual is not None:
                     regulation = f"Stopptemp VV {_deg(stop)} · nu {_deg(actual)}"
             else:
-                setpoint, actual = raw(reg['setpoint']), raw(reg['actual'])
-                half = load_config().get('operation', {}).get('heating_switch_diff', reg['switch_diff']) / 2
+                setpoint = raw(reg['hot_water_setpoint'])
                 if setpoint is not None and actual is not None:
+                    regulation = f"Varmvatten T3 {_deg(actual)} · bör {_deg(setpoint)}"
+        else:
+            setpoint, actual = raw(reg['setpoint']), raw(reg['actual'])
+            if setpoint is not None and actual is not None:
+                if 'stop' in reg:
+                    # Real stop temp from the controller; no start temp available
+                    stop = raw(reg['stop'])
+                    if compressor and stop is not None:
+                        regulation = f"Stopptemp {reg['label']} {_deg(stop)} · nu {_deg(actual)}"
+                    else:
+                        regulation = f"{reg['label']} {_deg(actual)} · bör {_deg(setpoint)}"
+                else:
+                    half = load_config().get('operation', {}).get('heating_switch_diff', reg['switch_diff']) / 2
                     if compressor:
                         regulation = f"Stopptemp {reg['label']} {_deg(setpoint + half)} · nu {_deg(actual)}"
                     else:
                         regulation = f"Starttemp {reg['label']} {_deg(setpoint - half)} · nu {_deg(actual)}"
-        else:
-            if hot_water and mode != 'VILA':
-                label, setpoint, actual = 'Varmvatten T3', raw(reg['hot_water_setpoint']), raw(reg['hot_water_actual'])
-            else:
-                label, setpoint, actual = reg['label'], raw(reg['setpoint']), raw(reg['actual'])
-            if setpoint is not None and actual is not None:
-                regulation = f"{label} {_deg(actual)} · bör {_deg(setpoint)}"
 
     return {'mode': mode, 'aux': aux_text, 'regulation': regulation}
 

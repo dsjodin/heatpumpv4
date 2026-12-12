@@ -361,9 +361,10 @@ växelventil och tillsats-%. Providern kan lägga till en regleringsrad via `get
 - IVT Rego 600: `Stopptemp Rad` = GT1-börvärde (0107) + kopplingsdiff/2. Diffen (meny 1.4,
   fabriksvärde 5) går inte att läsa via H66 och ställs vid behov med
   `operation.heating_switch_diff` i config.yaml. I varmvattendrift visas VV-stopptemp (0208).
-- IVT Rego 1000: `Framledning T1` mot börvärdet (0107), i varmvattendrift T3 mot 0111.
+- IVT Rego 1000: `Stopptemp T1` från H66 custom register 338E (plats 0D03) när kompressorn går, annars T1 mot börvärdet (0107). Starttemp går inte att läsa. I varmvattendrift T3 mot 0111.
 
-Tillskotts-timern ("El spets om N min", meny 6.2) finns inte som register i H66 och visas inte.
+Tillskotts-timern ("El spets om N min", meny 6.2 på Rego 600) visas inte. På Rego 1000 räknar
+TILLSKOTT_START_TIMER (custom register 3ABA) inte ned och kan inte användas.
 
 ### Live systemschema (schema.yaml)
 

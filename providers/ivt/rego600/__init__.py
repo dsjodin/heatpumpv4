@@ -42,7 +42,6 @@ CONTROLLER = {
     # Rego 600 info screen: compressor stops at GT1 setpoint + switch diff/2 (menu 1.4, factory 5 C).
     # The diff is not readable via H66; config.yaml operation.heating_switch_diff overrides it.
     'regulation': {
-        'type': 'stop_temp',
         'setpoint': 'heating_setpoint',
         'actual': 'radiator_return',
         'label': 'Rad',
